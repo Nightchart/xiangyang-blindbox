@@ -163,7 +163,7 @@
     background: #fff;
     border: 2px solid var(--line);
   }
-  .face .pic svg, .face .pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .face .pic svg, .face .pic img { width: 100%; height: 100%; object-fit: contain; display: block; background: #fffaf3; }
   .pic-cap { text-align: center; font-size: 12px; color: var(--muted); padding-top: 6px; letter-spacing: 1px; }
   .cover {
     position: absolute;
@@ -607,6 +607,7 @@
         <li>能再用一句话讲出画里的典故，加一颗典故星。</li>
         <li>抽满一轮看结果：猜够通关线就闯关成功。</li>
         <li>坐定看屏幕，不争抢鼠标键盘。有争执先举手。</li>
+        <li>开局有轻柔背景音乐，右上角「声音」可以一起关掉。</li>
       </ol>
     </div>
     <div class="start-row">
@@ -1197,13 +1198,25 @@ function shuffle(list) {
   return a;
 }
 
+function ensureAudio() {
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if (!Ctx) return null;
+  if (!state.audio) {
+    state.audio = new Ctx();
+    state.master = state.audio.createGain();
+    state.master.gain.value = 1;
+    state.master.connect(state.audio.destination);
+    state.bgmGain = state.audio.createGain();
+    state.bgmGain.connect(state.master);
+  }
+  if (state.audio.state === "suspended") state.audio.resume();
+  return state.audio;
+}
+
 function beep(kind) {
   if (!state.sound) return;
-  const Ctx = window.AudioContext || window.webkitAudioContext;
-  if (!Ctx) return;
-  if (!state.audio) state.audio = new Ctx();
-  const ctx = state.audio;
-  if (ctx.state === "suspended") ctx.resume();
+  const ctx = ensureAudio();
+  if (!ctx) return;
   const notes = {
     pop: [660], flip: [520, 660], ok: [523, 659, 784], bad: [196, 155],
     star: [659, 784, 1047, 1319], tick: [880], win: [523, 659, 784, 1046, 784, 1046]
@@ -1215,7 +1228,7 @@ function beep(kind) {
     o.frequency.setValueAtTime(freq, ctx.currentTime + i * 0.09);
     if (kind === "pop") o.frequency.exponentialRampToValueAtTime(freq * 1.6, ctx.currentTime + 0.12);
     o.connect(g);
-    g.connect(ctx.destination);
+    g.connect(state.master);
     const t = ctx.currentTime + i * 0.09;
     g.gain.setValueAtTime(0.0001, t);
     g.gain.exponentialRampToValueAtTime(0.08, t + 0.02);
@@ -1223,6 +1236,49 @@ function beep(kind) {
     o.start(t);
     o.stop(t + 0.2);
   });
+}
+
+const BGM = [659.25, 783.99, 880, 783.99, 1046.5, 880, 783.99, 659.25, 698.46, 783.99, 880, 783.99, 659.25, 587.33, 523.25, 659.25];
+
+function bgmNote(freq, when, peak, dur) {
+  const o = state.audio.createOscillator();
+  const g = state.audio.createGain();
+  o.type = "triangle";
+  o.frequency.setValueAtTime(freq, when);
+  o.connect(g);
+  g.connect(state.bgmGain);
+  g.gain.setValueAtTime(0.0001, when);
+  g.gain.exponentialRampToValueAtTime(peak, when + 0.03);
+  g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+  o.start(when);
+  o.stop(when + dur + 0.02);
+}
+
+function startBgm() {
+  const ctx = ensureAudio();
+  if (!ctx || !state.sound || state.bgmTimer) return;
+  state.bgmStep = state.bgmStep || 0;
+  state.bgmNext = Math.max(state.bgmNext || 0, ctx.currentTime + 0.08);
+  const beat = 0.52;
+  const loop = () => {
+    if (!state.sound) { state.bgmTimer = null; return; }
+    if (state.bgmNext < ctx.currentTime) state.bgmNext = ctx.currentTime + 0.05;
+    while (state.bgmNext < ctx.currentTime + 0.3) {
+      const i = state.bgmStep;
+      const f = BGM[i % BGM.length];
+      bgmNote(f, state.bgmNext, i % 8 === 0 ? 0.05 : 0.032, 0.46);
+      if (i % 4 === 0) bgmNote(f / 2, state.bgmNext, 0.02, 0.7);
+      state.bgmNext += beat;
+      state.bgmStep++;
+    }
+    state.bgmTimer = setTimeout(loop, 100);
+  };
+  loop();
+}
+
+function stopBgm() {
+  if (state.bgmTimer) clearTimeout(state.bgmTimer);
+  state.bgmTimer = null;
 }
 
 function confetti(n) {
@@ -1438,7 +1494,7 @@ function startRound() {
     (state.limit ? "　每张 " + state.limit + " 秒" : "　不限时") + "　猜中 " + state.need + " 张通关";
   $("setup").classList.remove("show");
   $("win").classList.remove("show");
-  if (state.audio && state.audio.state === "suspended") state.audio.resume();
+  startBgm();
   showIdle();
 }
 
@@ -1694,7 +1750,14 @@ $("openPoster").addEventListener("click", () => {
 $("soundBtn").addEventListener("click", () => {
   state.sound = !state.sound;
   $("soundBtn").textContent = "声音：" + (state.sound ? "开" : "关");
-  if (state.sound) beep("ok");
+  if (state.sound) {
+    startBgm();
+    if (state.master) state.master.gain.setTargetAtTime(1, state.audio.currentTime, 0.05);
+    beep("ok");
+  } else {
+    stopBgm();
+    if (state.master) state.master.gain.setTargetAtTime(0.0001, state.audio.currentTime, 0.04);
+  }
 });
 $("fullBtn").addEventListener("click", () => {
   if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
