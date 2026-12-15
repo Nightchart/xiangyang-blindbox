@@ -1,0 +1,1683 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>看图猜羊 · 谐音盲盒</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='8' y='24' width='48' height='32' rx='6' fill='%23e15a45' stroke='%232b2118' stroke-width='3'/%3E%3Crect x='26' y='24' width='12' height='32' fill='%23f6c56b' stroke='%232b2118' stroke-width='3'/%3E%3Crect x='4' y='14' width='56' height='12' rx='4' fill='%23d94b3a' stroke='%232b2118' stroke-width='3'/%3E%3C/svg%3E" />
+<style>
+  :root {
+    --red: #e15a45;
+    --red-d: #b73828;
+    --blue: #1687a2;
+    --blue-d: #0c6278;
+    --gold: #e2a122;
+    --gold-d: #b47b0d;
+    --ink: #2c2118;
+    --muted: #7a6556;
+    --cream: #fff6ea;
+    --line: #f0d8bc;
+    --ok: #1f8a4c;
+    --bad: #d64545;
+    --shadow: 0 12px 30px rgba(90, 48, 20, 0.12);
+  }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; margin: 0; }
+  body {
+    font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", sans-serif;
+    color: var(--ink);
+    background:
+      radial-gradient(circle at 8% -10%, #ffe3ae 0, transparent 36%),
+      radial-gradient(circle at 96% -8%, #ffd0c8 0, transparent 34%),
+      linear-gradient(180deg, #fff9f1 0%, #ffe9cf 100%);
+    background-attachment: fixed;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button, input, select { font-family: inherit; }
+  button { cursor: pointer; }
+  #app {
+    min-height: 100vh;
+    display: grid;
+    grid-template-rows: 72px 1fr 42px;
+    padding: 10px 12px 8px;
+    gap: 8px;
+    max-width: 1080px;
+    margin: 0 auto;
+  }
+  header {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    background: linear-gradient(180deg, #f0684f, #d94b3a);
+    color: #fff;
+    border-radius: 18px;
+    padding: 0 16px;
+    box-shadow: var(--shadow);
+    border: 3px solid #f6c56b;
+  }
+  .brand { display: flex; flex-direction: column; line-height: 1.15; }
+  .brand b { font-size: 26px; letter-spacing: 1px; }
+  .brand span { font-size: 13px; opacity: 0.95; }
+  .timer-wrap { text-align: center; min-width: 220px; }
+  #roundLabel { font-size: 14px; letter-spacing: 1px; }
+  #timeNum {
+    font-size: 34px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+  }
+  .bar {
+    height: 8px;
+    background: rgba(255,255,255,.35);
+    border-radius: 99px;
+    overflow: hidden;
+    margin-top: 4px;
+  }
+  #timeBar {
+    height: 100%;
+    width: 100%;
+    background: #ffe08a;
+    transform-origin: left center;
+    transform: scaleX(1);
+  }
+  .timer-wrap.urgent #timeNum { color: #ffe08a; animation: pulse .6s infinite; }
+  .head-actions { display: flex; justify-content: flex-end; gap: 8px; }
+  .ghost {
+    background: rgba(255,255,255,.16);
+    color: #fff;
+    border: 2px solid rgba(255,255,255,.7);
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-size: 14px;
+  }
+  .ghost:hover { background: rgba(255,255,255,.28); }
+  main {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 270px;
+    gap: 10px;
+    align-items: start;
+  }
+  #left { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  #stage {
+    background: rgba(255,255,255,.88);
+    border-radius: 18px;
+    box-shadow: var(--shadow);
+    border: 3px solid #f6d7a8;
+    padding: 14px;
+    min-height: 440px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+  }
+  #stageSay { margin: 0; font-size: 17px; color: var(--muted); text-align: center; min-height: 1.4em; }
+  #boxWrap, #cardWrap { display: flex; flex-direction: column; align-items: center; gap: 12px; width: 100%; }
+  #boxWrap[hidden], #cardWrap[hidden] { display: none; }
+  #box { width: min(250px, 68%); }
+  #box svg { display: block; width: 100%; height: auto; }
+  #box.shake { animation: shake .45s; }
+  .flip {
+    position: relative;
+    width: min(470px, 100%);
+    aspect-ratio: 100 / 76;
+    perspective: 1200px;
+  }
+  .flip.pop { animation: pop .4s; }
+  .flip-inner {
+    position: absolute;
+    inset: 0;
+    transform-style: preserve-3d;
+    transition: transform .7s cubic-bezier(.2,.7,.2,1);
+  }
+  .flip.flipped .flip-inner { transform: rotateY(180deg); }
+  .face {
+    position: absolute;
+    inset: 0;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    border-radius: 18px;
+    background: #fffaf3;
+    border: 3px solid #f0c36a;
+    box-shadow: var(--shadow);
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+  }
+  .face.back {
+    transform: rotateY(180deg);
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 8px;
+    padding: 14px 18px;
+  }
+  .face.front { justify-content: flex-start; }
+  .face .pic {
+    flex: none;
+    width: 100%;
+    aspect-ratio: 320 / 220;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #fff;
+    border: 2px solid var(--line);
+  }
+  .face .pic svg { width: 100%; height: 100%; display: block; }
+  .pic-cap { text-align: center; font-size: 12px; color: var(--muted); padding-top: 6px; letter-spacing: 1px; }
+  .cover {
+    position: absolute;
+    inset: -3px;
+    border-radius: 18px;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    color: #fff;
+    background: repeating-linear-gradient(135deg, #e15a45 0 18px, #d94b3a 18px 36px);
+    border: 3px solid #f6c56b;
+    box-shadow: var(--shadow);
+    transform-origin: left center;
+    transition: transform .55s cubic-bezier(.6,0,.8,.4), opacity .55s;
+  }
+  .cover::before {
+    content: "";
+    position: absolute;
+    inset: 10px;
+    border: 2px dashed rgba(255,224,138,.75);
+    border-radius: 12px;
+    pointer-events: none;
+  }
+  .flip.open .cover { transform: rotateY(-105deg); opacity: 0; pointer-events: none; }
+  .cover .mascot { width: 104px; height: 88px; }
+  .cover b { font-size: 30px; letter-spacing: 4px; text-shadow: 0 2px 0 rgba(0,0,0,.25); }
+  .cover span { font-size: 14px; opacity: .95; }
+  .ans-tag {
+    font-size: 13px;
+    font-weight: 700;
+    color: #fff;
+    background: var(--blue);
+    border-radius: 999px;
+    padding: 2px 12px;
+  }
+  .idiom {
+    font-size: clamp(30px, 6vw, 50px);
+    font-weight: 900;
+    letter-spacing: 6px;
+    color: var(--red-d);
+    line-height: 1.15;
+  }
+  .idiom em {
+    font-style: normal;
+    color: var(--gold-d);
+    text-decoration: underline;
+    text-decoration-color: var(--gold);
+    text-underline-offset: 8px;
+    text-decoration-thickness: 4px;
+  }
+  .story { margin: 0; font-size: clamp(14px, 2.2vw, 17px); line-height: 1.55; color: var(--ink); }
+  .ask { margin: 0; font-size: 13px; color: var(--muted); }
+  #panel {
+    background: rgba(255,255,255,.88);
+    border-radius: 18px;
+    box-shadow: var(--shadow);
+    border: 3px solid #f6d7a8;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-height: 88px;
+    align-items: center;
+  }
+  #panel:empty::before { content: "抽一张，开始看图猜成语"; color: var(--muted); font-size: 15px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+  .big {
+    border: 0;
+    border-radius: 12px;
+    padding: 10px 16px;
+    font-size: 18px;
+    font-weight: 800;
+    color: #fff;
+  }
+  .big:disabled { opacity: .55; cursor: default; }
+  .big.gold { background: linear-gradient(180deg, #f0b84a, #d89416); }
+  .big.navy { background: linear-gradient(180deg, #3d6f86, #24566c); }
+  .big.green { background: linear-gradient(180deg, #3caf6d, #1f8a4c); }
+  .big.grey { background: linear-gradient(180deg, #a2978f, #7f746c); }
+  .big.rose { background: linear-gradient(180deg, #ef7a68, #cf4a38); }
+  .hintbox {
+    display: none;
+    background: #fff8e1;
+    border-left: 6px solid var(--gold);
+    border-radius: 10px;
+    padding: 8px 12px;
+    font-size: 17px;
+    line-height: 1.45;
+    width: 100%;
+  }
+  .hintbox.show { display: block; }
+  .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; }
+  .opt {
+    border: 2px solid var(--line);
+    background: #fff;
+    border-radius: 12px;
+    min-height: 54px;
+    padding: 6px 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    text-align: left;
+    color: var(--ink);
+    font-size: clamp(16px, 2.6vw, 20px);
+    font-weight: 800;
+  }
+  .opt:hover:not(:disabled) { border-color: var(--gold); background: #fff8e1; }
+  .opt:disabled { opacity: .55; cursor: default; }
+  .opt.ok { background: #e5f8ec; border-color: var(--ok); opacity: 1; }
+  .opt.bad { background: #ffecec; border-color: var(--bad); }
+  .opt .key {
+    font-size: 12px;
+    font-weight: 800;
+    color: #fff;
+    background: #8d7768;
+    border-radius: 6px;
+    padding: 0 6px;
+    flex: none;
+  }
+  .say { margin: 0; font-size: 18px; font-weight: 800; color: var(--gold-d); text-align: center; }
+  .say.ok { color: var(--ok); }
+  .say.bad { color: var(--bad); }
+  #tally {
+    background: #fff;
+    border-radius: 18px;
+    box-shadow: var(--shadow);
+    border: 4px solid #f6d7a8;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  #tally h2 { margin: 0; font-size: 17px; }
+  .tnums { display: flex; gap: 6px; }
+  .tnum {
+    flex: 1;
+    background: var(--cream);
+    border-radius: 12px;
+    padding: 6px 4px;
+    text-align: center;
+    border: 2px solid var(--line);
+  }
+  .tnum b { display: block; font-size: 24px; line-height: 1.1; color: var(--red-d); }
+  .tnum span { font-size: 12px; color: var(--muted); }
+  .tnum.star b { color: var(--gold-d); }
+  #tNeed { font-size: 13px; color: var(--muted); margin: 0; }
+  #tList { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+  #tList li {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    font-size: 14px;
+    padding: 4px 8px;
+    border-radius: 8px;
+    background: #fffaf3;
+    border: 1.5px solid var(--line);
+  }
+  #tList li.todo { opacity: .6; }
+  #tList li.ok { border-color: var(--ok); background: #eef9f1; }
+  #tList li.bad { border-color: var(--bad); background: #fff1f1; }
+  #tList li.cur { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(226,161,34,.3); }
+  #tList .mark { font-weight: 900; white-space: nowrap; }
+  footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: rgba(255,255,255,.75);
+    border-radius: 12px;
+    padding: 0 12px;
+    font-size: 13px;
+    color: #6d5648;
+  }
+  #endBtn {
+    border: 0;
+    background: transparent;
+    color: var(--red-d);
+    font-weight: 800;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(54, 32, 18, .45);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 5;
+  }
+  .overlay.show { display: flex; }
+  .card {
+    width: min(860px, 100%);
+    background: #fffaf3;
+    border-radius: 24px;
+    border: 4px solid #f0c36a;
+    box-shadow: 0 20px 60px rgba(0,0,0,.2);
+    padding: 22px 24px 18px;
+    max-height: min(92vh, 820px);
+    overflow: auto;
+  }
+  .card h1 { margin: 0 0 4px; font-size: 36px; color: var(--red-d); }
+  .slogan { margin: 0 0 12px; font-size: 18px; color: var(--gold-d); font-weight: 800; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  label { display: block; font-size: 14px; font-weight: 700; margin-bottom: 4px; }
+  input[type="text"], select {
+    width: 100%;
+    font-size: 18px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    border: 2px solid var(--line);
+    background: #fff;
+    color: var(--ink);
+  }
+  .need { margin: 8px 0 0; font-size: 14px; color: var(--blue-d); font-weight: 800; }
+  .rules {
+    margin: 12px 0;
+    background: #fff;
+    border-radius: 14px;
+    padding: 10px 14px;
+    line-height: 1.55;
+    font-size: 15px;
+  }
+  .rules ol { margin: 6px 0 0; padding-left: 1.2em; }
+  .start-row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8px; }
+  .poster {
+    width: min(720px, 100%);
+    background: #fffdf8;
+    border: 8px solid #e15a45;
+    outline: 4px solid #f0c36a;
+    outline-offset: -14px;
+    border-radius: 8px;
+    padding: 28px 28px 20px;
+    max-height: 92vh;
+    overflow: auto;
+  }
+  .poster h2 { text-align: center; margin: 0; font-size: 32px; color: var(--red-d); }
+  .poster .ps { text-align: center; color: var(--gold-d); font-weight: 800; margin: 4px 0 10px; }
+  .poster dt { font-weight: 900; color: var(--blue-d); margin-top: 8px; }
+  .poster dd { margin: 2px 0 0; line-height: 1.5; }
+  .sign { text-align: right; margin-top: 12px; font-weight: 800; }
+  #winCard { text-align: center; }
+  #winCard h2 { font-size: 42px; margin: 6px 0; color: var(--red-d); }
+  #winScore { font-size: 28px; font-weight: 900; margin: 6px 0 0; }
+  #winBless { font-size: 18px; font-weight: 800; color: var(--gold-d); margin: 4px 0 0; }
+  .sheep-row { font-size: 42px; letter-spacing: 8px; }
+  .review {
+    list-style: none;
+    margin: 12px 0 0;
+    padding: 0;
+    text-align: left;
+    max-height: 34vh;
+    overflow: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .review li {
+    background: #fff;
+    border: 2px solid var(--line);
+    border-radius: 12px;
+    padding: 6px 10px;
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  .review li.ok { border-color: var(--ok); }
+  .review li.bad { border-color: var(--bad); }
+  .review b { font-size: 17px; color: var(--red-d); margin-right: 6px; }
+  .review .mk { float: right; font-weight: 900; margin-left: 8px; }
+  .review .mk.ok { color: var(--ok); }
+  .review .mk.bad { color: var(--bad); }
+  .review small { display: block; color: var(--muted); }
+  @keyframes pulse { 50% { transform: scale(1.08); } }
+  @keyframes pop { 0% { transform: scale(.6); opacity: 0; } 70% { transform: scale(1.04); } 100% { transform: scale(1); opacity: 1; } }
+  @keyframes shake {
+    25% { transform: translateX(-6px) rotate(-3deg); }
+    50% { transform: translateX(6px) rotate(3deg); }
+    75% { transform: translateX(-3px) rotate(-2deg); }
+  }
+  .confetti {
+    position: fixed;
+    top: -12px;
+    width: 10px;
+    height: 14px;
+    z-index: 6;
+    animation: fall 1.1s linear forwards;
+    pointer-events: none;
+  }
+  @keyframes fall {
+    to { transform: translateY(100vh) rotate(240deg); opacity: .8; }
+  }
+  @media (max-width: 880px) {
+    #app { grid-template-rows: auto 1fr auto; }
+    main { grid-template-columns: 1fr; }
+    header { grid-template-columns: 1fr; gap: 6px; padding: 8px; }
+    .head-actions { justify-content: flex-start; }
+    .timer-wrap { min-width: 0; }
+    #stage { min-height: 0; }
+    .grid2 { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="brand">
+      <b>看图猜羊</b>
+      <span>谐音盲盒 · 抽一猜一</span>
+    </div>
+    <div class="timer-wrap" id="timerWrap">
+      <div id="roundLabel">准备好了吗</div>
+      <div id="timeNum">–</div>
+      <div class="bar"><div id="timeBar"></div></div>
+    </div>
+    <div class="head-actions">
+      <button class="ghost" id="soundBtn" type="button">声音：开</button>
+      <button class="ghost" id="ruleBtn" type="button">规则牌</button>
+      <button class="ghost" id="fullBtn" type="button">全屏</button>
+    </div>
+  </header>
+  <main>
+    <div id="left">
+      <section id="stage">
+        <p id="stageSay">点「抽一张」，从祥羊盲盒里抽出一张图画卡。</p>
+        <div id="boxWrap">
+          <div id="box">
+            <svg viewBox="0 0 260 220" aria-hidden="true">
+              <ellipse cx="130" cy="206" rx="86" ry="9" fill="rgba(90,48,20,.16)"/>
+              <path d="M118 22 q-14 -22 -2 -16 q4 6 6 14 q6 -12 16 -14 q12 -2 -6 16" fill="#f6c56b" stroke="#2b2118" stroke-width="3" stroke-linejoin="round"/>
+              <rect x="46" y="86" width="168" height="114" rx="10" fill="#e15a45" stroke="#2b2118" stroke-width="3"/>
+              <rect x="116" y="86" width="28" height="114" fill="#f6c56b" stroke="#2b2118" stroke-width="3"/>
+              <rect x="36" y="62" width="188" height="34" rx="8" fill="#d94b3a" stroke="#2b2118" stroke-width="3"/>
+              <rect x="116" y="62" width="28" height="34" fill="#f6c56b" stroke="#2b2118" stroke-width="3"/>
+              <rect x="62" y="128" width="136" height="46" rx="8" fill="#fff6ea" stroke="#2b2118" stroke-width="3"/>
+              <text x="130" y="159" text-anchor="middle" font-size="24" font-weight="800" fill="#b73828">祥羊盲盒</text>
+              <text x="62" y="46" font-size="32" font-weight="900" fill="#e2a122" transform="rotate(-16 62 46)">?</text>
+              <text x="194" y="42" font-size="26" font-weight="900" fill="#e2a122" transform="rotate(14 194 42)">?</text>
+            </svg>
+          </div>
+          <button class="big gold" id="drawBtn" type="button">抽一张</button>
+        </div>
+        <div id="cardWrap" hidden>
+          <div class="flip" id="card">
+            <div class="flip-inner">
+              <div class="face front">
+                <div class="pic" id="pic"></div>
+                <div class="pic-cap">祥羊盲盒 · 图画卡</div>
+              </div>
+              <div class="face back">
+                <div class="ans-tag" id="ansTag"></div>
+                <div class="idiom" id="ansIdiom"></div>
+                <p class="story" id="ansStory"></p>
+                <p class="ask" id="ansAsk"></p>
+              </div>
+            </div>
+            <div class="cover" id="cover">
+              <svg class="mascot" viewBox="0 0 120 100" aria-hidden="true">
+                <ellipse cx="58" cy="64" rx="34" ry="24" fill="#fff" stroke="#2b2118" stroke-width="3"/>
+                <circle cx="36" cy="50" r="13" fill="#fff" stroke="#2b2118" stroke-width="3"/>
+                <circle cx="58" cy="44" r="15" fill="#fff" stroke="#2b2118" stroke-width="3"/>
+                <circle cx="80" cy="50" r="13" fill="#fff" stroke="#2b2118" stroke-width="3"/>
+                <circle cx="86" cy="70" r="15" fill="#ffe1c4" stroke="#2b2118" stroke-width="3"/>
+                <circle cx="81" cy="68" r="2" fill="#2b2118"/>
+                <circle cx="91" cy="68" r="2" fill="#2b2118"/>
+                <path d="M84 74 q3 3 6 0" stroke="#2b2118" fill="none" stroke-width="2"/>
+                <path d="M74 52 l-2 -14 l8 6" fill="#e15a45" stroke="#2b2118" stroke-width="2"/>
+              </svg>
+              <b>祥羊盲盒</b>
+              <span>点一下翻开</span>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section id="panel"></section>
+    </div>
+    <aside id="tally">
+      <h2>本轮进度</h2>
+      <div class="tnums">
+        <div class="tnum"><b id="tGot">0</b><span>猜中（张）</span></div>
+        <div class="tnum star"><b id="tStar">0</b><span>典故星</span></div>
+      </div>
+      <p id="tNeed">猜中 3 张通关</p>
+      <ul id="tList"></ul>
+    </aside>
+  </main>
+  <footer>
+    <span id="footRule">看图猜成语　猜不出可请主持给提示　猜对 +1　讲出典故 +★</span>
+    <button id="endBtn" type="button">结束本轮，看结果</button>
+  </footer>
+</div>
+
+<div class="overlay show" id="setup">
+  <div class="card">
+    <h1>看图猜羊</h1>
+    <p class="slogan">祥羊盲盒 · 抽一猜一　　看图画，猜出藏在画里的“羊”</p>
+    <div class="grid2">
+      <div>
+        <label for="mode">玩法</label>
+        <select id="mode">
+          <option value="host" selected>口头猜 · 主持判（课上 / 摊位）</option>
+          <option value="pick">四选一 · 自己玩</option>
+        </select>
+      </div>
+      <div>
+        <label for="count">每轮抽几张</label>
+        <select id="count">
+          <option value="3">3 张（摊位快闯）</option>
+          <option value="5" selected>5 张（默认）</option>
+          <option value="8">8 张（加长赛）</option>
+        </select>
+      </div>
+      <div>
+        <label for="limit">每张时限</label>
+        <select id="limit">
+          <option value="0" selected>不限时</option>
+          <option value="20">20 秒</option>
+          <option value="30">30 秒</option>
+          <option value="60">60 秒</option>
+        </select>
+      </div>
+      <div>
+        <label for="player">闯关者名字</label>
+        <input id="player" type="text" maxlength="8" value="" placeholder="选填" />
+      </div>
+      <div>
+        <label for="sign">规则牌署名</label>
+        <input id="sign" type="text" maxlength="16" value="" placeholder="选填，留空则不显示" />
+      </div>
+    </div>
+    <p class="need" id="needHint">猜中 3 张即通关</p>
+    <div class="rules">
+      <b>怎么玩</b>
+      <ol>
+        <li>闯关者点「抽一张」，从祥羊盲盒抽出一张图画卡，翻开后看图猜成语。</li>
+        <li>口头猜：大声说出成语，猜不出可请主持给一句提示；主持翻开答案判对错。</li>
+        <li>能再用一句话讲出画里的典故，加一颗典故星。</li>
+        <li>抽满一轮看结果：猜够通关线就闯关成功。</li>
+        <li>坐定看屏幕，不争抢鼠标键盘。有争执先举手。</li>
+      </ol>
+    </div>
+    <div class="start-row">
+      <button class="big navy" id="openPoster" type="button">看规则牌</button>
+      <button class="big gold" id="startBtn" type="button">开始抽卡</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="poster">
+  <div class="poster" id="posterBody"></div>
+</div>
+
+<div class="overlay" id="win">
+  <div class="card" id="winCard">
+    <div class="sheep-row">🐑🎁🐑</div>
+    <h2 id="winTitle">通关啦！</h2>
+    <p id="winScore">猜中 0 / 0 张</p>
+    <p id="winBless">喜气洋洋，吉祥如意！</p>
+    <ul class="review" id="review"></ul>
+    <div class="start-row" style="justify-content:center">
+      <button class="big navy" id="backBtn" type="button">返回首页</button>
+      <button class="big gold" id="againBtn" type="button">再来一轮</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== SVG 零件 =====
+const INK = "#2b2118";
+const CREAM = "#ffe1c4";
+let uid = 0;
+
+function scene(inner, o = {}) {
+  const id = "sky" + (++uid);
+  const gy = o.gy == null ? 158 : o.gy;
+  const ground = o.ground === false ? "" :
+    `<path d="M-10 ${gy + 8} Q80 ${gy - 60} 170 ${gy - 6} Q250 ${gy + 34} 330 ${gy - 24} L330 230 L-10 230 Z" fill="${o.g1 || "#cdeba6"}" stroke="${INK}" stroke-width="3"/>` +
+    `<path d="M-10 ${gy + 46} Q100 ${gy + 4} 200 ${gy + 36} Q260 ${gy + 54} 330 ${gy + 28} L330 230 L-10 230 Z" fill="${o.g2 || "#b4e08c"}"/>`;
+  const wave = (y) => `<path d="M-2 ${y} q12 -8 24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+  const sea = o.sea ?
+    `<path d="M-10 ${gy + 26} Q80 ${gy + 14} 160 ${gy + 24} T330 ${gy + 18} L330 230 L-10 230 Z" fill="#6fc5e0" stroke="${INK}" stroke-width="3"/>` + wave(gy + 48) + wave(gy + 64) : "";
+  return `<svg viewBox="0 0 320 220" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="图画卡">
+    <defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${o.sky1 || "#dff3fb"}"/><stop offset="1" stop-color="${o.sky2 || "#fff7e8"}"/></linearGradient></defs>
+    <rect width="320" height="220" fill="url(#${id})"/>${ground}${sea}${inner}</svg>`;
+}
+
+function sun(x, y, r) {
+  let rays = "";
+  for (let i = 0; i < 8; i++) {
+    const a = i * Math.PI / 4 + Math.PI / 8;
+    const c = Math.cos(a), s = Math.sin(a);
+    rays += `M${(x + c * (r + 5)).toFixed(1)} ${(y + s * (r + 5)).toFixed(1)} L${(x + c * (r + 14)).toFixed(1)} ${(y + s * (r + 14)).toFixed(1)} `;
+  }
+  const face = r > 14 ? `<circle cx="${x - r * 0.3}" cy="${y - 2}" r="2.2" fill="${INK}"/><circle cx="${x + r * 0.3}" cy="${y - 2}" r="2.2" fill="${INK}"/><path d="M${x - r * 0.25} ${y + r * 0.25} q${r * 0.25} ${r * 0.25} ${r * 0.5} 0" stroke="${INK}" stroke-width="2" fill="none" stroke-linecap="round"/>` : "";
+  return `<path d="${rays}" stroke="#f0b84a" stroke-width="4" stroke-linecap="round"/><circle cx="${x}" cy="${y}" r="${r}" fill="#ffd84d" stroke="${INK}" stroke-width="3"/>${face}`;
+}
+
+function cloud(x, y, s = 1, color = "#fff") {
+  return `<g transform="translate(${x} ${y}) scale(${s})"><path d="M25 60 a20 20 0 0 1 0 -40 a20 20 0 0 1 40 -20 a20 20 0 0 1 40 20 a20 20 0 0 1 0 40 z" fill="${color}" stroke="${INK}" stroke-width="${(3 / s).toFixed(2)}" stroke-linejoin="round"/></g>`;
+}
+
+function xiangyun(x, y, s = 1) {
+  return cloud(x, y, s, "#fff1c9") + `<path d="M${x + 78 * s} ${y + 52 * s} a5 5 0 1 1 5 -7" stroke="${INK}" stroke-width="${(2 / s).toFixed(2)}" fill="none" stroke-linecap="round"/>`;
+}
+
+function bird(x, y, s = 1) {
+  return `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-16 0 Q-8 -12 0 -2 Q8 -12 16 0" stroke="${INK}" stroke-width="3" fill="none" stroke-linecap="round"/></g>`;
+}
+
+function spark(x, y, s = 1, color = "#f6c56b") {
+  return `<path transform="translate(${x} ${y}) scale(${s})" d="M0 -9 L2.4 -2.4 L9 0 L2.4 2.4 L0 9 L-2.4 2.4 L-9 0 L-2.4 -2.4 Z" fill="${color}" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>`;
+}
+
+function snow(x, y, s = 1) {
+  return `<g transform="translate(${x} ${y}) scale(${s})"><path d="M0 -7 V7 M-6 -3.5 L6 3.5 M-6 3.5 L6 -3.5" stroke="#7fb3dc" stroke-width="2" stroke-linecap="round"/></g>`;
+}
+
+function pine(x, y, s = 1, snowCap = false) {
+  return `<g transform="translate(${x} ${y}) scale(${s})">
+    <rect x="-5" y="-10" width="10" height="16" fill="#8a5a2b" stroke="${INK}" stroke-width="2.5"/>
+    <path d="M0 -92 l26 36 h-14 l20 28 h-14 l18 26 h-72 l18 -26 h-14 l20 -28 h-14 z" fill="#4caf6d" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>
+    ${snowCap ? `<path d="M0 -92 l15 21 q-7 6 -15 0 q-8 6 -15 0 z" fill="#fff" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>` : ""}
+  </g>`;
+}
+
+function blossom(x, y, s = 1, color = "#f7a8b8") {
+  let petals = "";
+  for (let i = 0; i < 5; i++) {
+    const a = i * 72 * Math.PI / 180;
+    petals += `<circle cx="${(Math.cos(a) * 5.5).toFixed(1)}" cy="${(Math.sin(a) * 5.5).toFixed(1)}" r="4.6" fill="${color}" stroke="#e78aa0" stroke-width="1.2"/>`;
+  }
+  return `<g transform="translate(${x} ${y}) scale(${s})">${petals}<circle r="2.6" fill="#ffd84d"/></g>`;
+}
+
+function sheep(x, y, s = 1, o = {}) {
+  const W = "#ffffff";
+  const blush = `<circle cx="33" cy="-2" r="2.6" fill="#f7a8b8"/><circle cx="49" cy="-3" r="2.6" fill="#f7a8b8"/>`;
+  let eyes = `<circle cx="36" cy="-9" r="2.2" fill="${INK}"/><circle cx="45" cy="-9" r="2.2" fill="${INK}"/>`;
+  let mouth = `<path d="M38 0 q3 3 6 0" stroke="${INK}" stroke-width="2.2" fill="none" stroke-linecap="round"/>`;
+  let brows = "", extra = "";
+  if (o.face === "happy") {
+    eyes = `<path d="M33 -8 q3 -5 6 0 M42 -8 q3 -5 6 0" stroke="${INK}" stroke-width="2.4" fill="none" stroke-linecap="round"/>`;
+    mouth = `<path d="M36 -1 q5 6 10 0" stroke="${INK}" stroke-width="2.2" fill="${INK}" stroke-linejoin="round"/>`;
+  } else if (o.face === "scared") {
+    eyes = `<circle cx="36" cy="-9" r="4.2" fill="#fff" stroke="${INK}" stroke-width="1.6"/><circle cx="45" cy="-9" r="4.2" fill="#fff" stroke="${INK}" stroke-width="1.6"/><circle cx="36.6" cy="-8.4" r="1.5" fill="${INK}"/><circle cx="45.6" cy="-8.4" r="1.5" fill="${INK}"/>`;
+    mouth = `<ellipse cx="41" cy="1.5" rx="3" ry="4" fill="${INK}"/>`;
+    brows = `<path d="M32 -17 l7 2 M50 -17 l-7 2" stroke="${INK}" stroke-width="2.2" stroke-linecap="round"/>`;
+  } else if (o.face === "proud") {
+    eyes = `<path d="M33 -9 h6 M42 -9 h6" stroke="${INK}" stroke-width="2.6" stroke-linecap="round"/>`;
+    mouth = `<path d="M37 0 q4 4 9 -1" stroke="${INK}" stroke-width="2.2" fill="none" stroke-linecap="round"/>`;
+  } else if (o.face === "worried") {
+    eyes = `<circle cx="36" cy="-9" r="3.6" fill="#fff" stroke="${INK}" stroke-width="1.6"/><circle cx="45" cy="-9" r="3.6" fill="#fff" stroke="${INK}" stroke-width="1.6"/><circle cx="36.5" cy="-8" r="1.5" fill="${INK}"/><circle cx="45.5" cy="-8" r="1.5" fill="${INK}"/>`;
+    mouth = `<path d="M38 1 q3 -3 6 0" stroke="${INK}" stroke-width="2.2" fill="none" stroke-linecap="round"/>`;
+    brows = `<path d="M32 -15 l7 -2 M50 -15 l-7 -2" stroke="${INK}" stroke-width="2.2" stroke-linecap="round"/>`;
+    extra += `<path d="M58 -20 q5 8 0 11 q-5 -3 0 -11 z" fill="#8fd4e6" stroke="${INK}" stroke-width="1.6"/>`;
+  } else if (o.face === "o") {
+    mouth = `<circle cx="41" cy="0.5" r="2.8" fill="${INK}"/>`;
+  }
+  if (o.blush) extra += blush;
+  const L = `stroke="${INK}" stroke-width="4" stroke-linecap="round" fill="none"`;
+  let legs = "";
+  if (o.legs !== false) {
+    if (o.run) legs = `<path d="M-20 18 L-34 30 M-10 20 L-16 38 M8 20 L22 34 M18 18 L32 28" ${L}/>`;
+    else if (o.jump) legs = `<path d="M-20 18 l-8 8 M-10 20 l-2 11 M8 20 l2 11 M18 18 l8 8" ${L}/>`;
+    else if (o.tremble) legs = `<path d="M-20 18 q-3 6 0 11 q3 5 0 7 M-10 20 q-3 6 0 10 q3 5 0 8 M8 20 q3 6 0 10 q-3 5 0 8 M18 18 q3 6 0 11 q-3 5 0 7" ${L}/>`;
+    else if (o.lift) legs = `<path d="M-20 18 V36 M-10 20 V38 M8 20 V38" ${L}/><path d="M18 16 l11 -3 l9 7" ${L}/>`;
+    else legs = `<path d="M-20 18 V36 M-10 20 V38 M8 20 V38 M18 18 V36" ${L}/>`;
+  }
+  const cape = o.cape ? `<path d="M-36 -6 Q0 -50 36 -8 L30 10 Q0 -14 -30 12 Z" fill="#f6a23b" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><path d="M-22 -18 l5 10 M-4 -28 l1 11 M14 -24 l-3 10 M28 -14 l-5 8" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>` : "";
+  const hood = o.hood ? `<circle cx="28" cy="-22" r="7" fill="#f6a23b" stroke="${INK}" stroke-width="2.5"/><circle cx="52" cy="-22" r="7" fill="#f6a23b" stroke="${INK}" stroke-width="2.5"/><circle cx="40" cy="-8" r="19" fill="#f6a23b" stroke="${INK}" stroke-width="3"/><path d="M27 -16 l6 2 M54 -16 l-6 2 M34 -24 l2 5 M47 -24 l-2 5" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>` : "";
+  const medal = o.medal ? `<path d="M24 -8 l6 14 M34 -10 l-3 16" stroke="#b73828" stroke-width="2.4" fill="none" stroke-linecap="round"/><circle cx="29" cy="10" r="5.5" fill="#ffd84d" stroke="${INK}" stroke-width="2"/>` : "";
+  return `<g transform="translate(${x} ${y}) scale(${s * (o.flip ? -1 : 1)} ${s})">
+    ${legs}
+    <circle cx="-37" cy="-4" r="6" fill="${W}" stroke="${INK}" stroke-width="3"/>
+    <ellipse cx="0" cy="0" rx="34" ry="24" fill="${W}" stroke="${INK}" stroke-width="3"/>
+    <circle cx="-22" cy="-14" r="12" fill="${W}" stroke="${INK}" stroke-width="3"/>
+    <circle cx="0" cy="-19" r="13" fill="${W}" stroke="${INK}" stroke-width="3"/>
+    <circle cx="22" cy="-14" r="12" fill="${W}" stroke="${INK}" stroke-width="3"/>
+    ${o.flag ? `<path d="M0 -31 l-2 -15 l9 6 z" fill="${o.flag}" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>` : ""}
+    ${o.patch ? `<ellipse cx="-6" cy="7" rx="15" ry="10" fill="#ffd0c8" stroke="${INK}" stroke-width="2" stroke-dasharray="4 3"/>` : ""}
+    ${cape}${hood}
+    <g transform="rotate(${o.tilt || 0} 30 0)">
+      <ellipse cx="28" cy="-16" rx="7" ry="4" transform="rotate(-35 28 -16)" fill="${CREAM}" stroke="${INK}" stroke-width="2"/>
+      <circle cx="40" cy="-6" r="15" fill="${CREAM}" stroke="${INK}" stroke-width="3"/>
+      ${eyes}${mouth}${brows}${extra}
+    </g>
+    ${medal}
+  </g>`;
+}
+
+function sheepHead(x, y, s = 1) {
+  return `<g transform="translate(${x} ${y}) scale(${s})">
+    <circle cx="-34" cy="-26" r="26" fill="#fff" stroke="${INK}" stroke-width="3"/>
+    <circle cx="6" cy="-48" r="26" fill="#fff" stroke="${INK}" stroke-width="3"/>
+    <circle cx="-50" cy="8" r="22" fill="#fff" stroke="${INK}" stroke-width="3"/>
+    <ellipse cx="-14" cy="-30" rx="12" ry="7" transform="rotate(-30 -14 -30)" fill="${CREAM}" stroke="${INK}" stroke-width="2.5"/>
+    <circle cx="8" cy="0" r="46" fill="${CREAM}" stroke="${INK}" stroke-width="3"/>
+    <circle cx="30" cy="-8" r="5" fill="${INK}"/>
+    <path d="M14 -26 q14 -16 30 -4" stroke="${INK}" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+    <circle cx="26" cy="20" r="7" fill="#f7a8b8"/>
+    <circle cx="50" cy="12" r="6.5" fill="${INK}"/>
+  </g>`;
+}
+
+function tiger(x, y, s = 1, o = {}) {
+  const O = "#f6a23b";
+  const leg = (lx) => `<rect x="${lx}" y="16" width="11" height="24" rx="4" fill="${O}" stroke="${INK}" stroke-width="3"/>`;
+  return `<g transform="translate(${x} ${y}) scale(${s * (o.flip ? -1 : 1)} ${s})">
+    ${leg(-32)}${leg(-13)}${leg(10)}${leg(27)}
+    <path d="M40 -4 q28 -2 24 -32" stroke="${INK}" stroke-width="11" fill="none" stroke-linecap="round"/>
+    <path d="M40 -4 q28 -2 24 -32" stroke="${O}" stroke-width="5.5" fill="none" stroke-linecap="round"/>
+    <path d="M58 -22 l6 -2 M60 -30 l5 2" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>
+    <ellipse cx="0" cy="0" rx="42" ry="24" fill="${O}" stroke="${INK}" stroke-width="3"/>
+    <path d="M-28 -12 l6 10 M-12 -20 l2 12 M6 -21 l0 13 M22 -16 l-4 10" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="34" cy="-30" r="7" fill="${O}" stroke="${INK}" stroke-width="3"/>
+    <circle cx="58" cy="-30" r="7" fill="${O}" stroke="${INK}" stroke-width="3"/>
+    <circle cx="46" cy="-12" r="20" fill="${O}" stroke="${INK}" stroke-width="3"/>
+    <path d="M41 -28 h10 M42 -24 h8 M41 -20 h10 M46 -28 v8" stroke="${INK}" stroke-width="1.8" stroke-linecap="round"/>
+    <circle cx="40" cy="-13" r="2.4" fill="${INK}"/><circle cx="52" cy="-13" r="2.4" fill="${INK}"/>
+    <ellipse cx="50" cy="-1" rx="11" ry="7" fill="#fff" stroke="${INK}" stroke-width="2"/>
+    <path d="M47 -5 h6 l-3 4 z" fill="${INK}"/>
+    <path d="M50 -1 v3 M50 2 q-3 3 -6 0 M50 2 q3 3 6 0" stroke="${INK}" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+    <path d="M38 -2 l-9 -2 M38 1 l-9 2 M62 -2 l9 -2 M62 1 l9 2" stroke="${INK}" stroke-width="1.5" stroke-linecap="round"/>
+  </g>`;
+}
+
+function tigerFace(x, y, s = 1) {
+  const O = "#f6a23b";
+  return `<g transform="translate(${x} ${y}) scale(${s})">
+    <circle cx="-48" cy="-52" r="16" fill="${O}" stroke="${INK}" stroke-width="3"/>
+    <circle cx="48" cy="-52" r="16" fill="${O}" stroke="${INK}" stroke-width="3"/>
+    <circle cx="-48" cy="-52" r="7" fill="${INK}"/>
+    <circle cx="48" cy="-52" r="7" fill="${INK}"/>
+    <circle cx="0" cy="0" r="66" fill="${O}" stroke="${INK}" stroke-width="3"/>
+    <path d="M-66 -14 l14 6 M-64 4 l14 2 M66 -14 l-14 6 M64 4 l-14 2" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>
+    <path d="M-9 -46 h18 M-7 -39 h14 M-9 -32 h18 M0 -46 v14" stroke="${INK}" stroke-width="2.4" stroke-linecap="round"/>
+    <path d="M-30 -24 l14 5 M30 -24 l-14 5" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="-22" cy="-14" r="4" fill="${INK}"/><circle cx="22" cy="-14" r="4" fill="${INK}"/>
+    <ellipse cx="0" cy="4" rx="16" ry="10" fill="#fff" stroke="${INK}" stroke-width="2"/>
+    <path d="M-6 1 h12 l-6 6 z" fill="${INK}"/>
+    <ellipse cx="0" cy="38" rx="42" ry="24" fill="#8a2f2f" stroke="${INK}" stroke-width="3"/>
+    <ellipse cx="0" cy="50" rx="28" ry="10" fill="#f08a9b" stroke="${INK}" stroke-width="2"/>
+    <path d="M-34 22 l5 9 l5 -9 z M-14 17 l5 9 l5 -9 z M6 17 l5 9 l5 -9 z M26 22 l5 9 l5 -9 z" fill="#fff" stroke="${INK}" stroke-width="1.5" stroke-linejoin="round"/>
+  </g>`;
+}
+
+function person(x, y, s = 1, o = {}) {
+  const robe = o.robe || "#3d6f86";
+  const arm = o.armD ? `<path d="${o.armD}" stroke="${INK}" stroke-width="9" fill="none" stroke-linecap="round"/><path d="${o.armD}" stroke="${robe}" stroke-width="4.5" fill="none" stroke-linecap="round"/>${o.hand ? `<circle cx="${o.hand[0]}" cy="${o.hand[1]}" r="4.5" fill="${CREAM}" stroke="${INK}" stroke-width="2"/>` : ""}` : "";
+  const crook = o.crook ? `<path d="M24 46 V-30 a9 9 0 0 0 -18 0" stroke="${INK}" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M24 46 V-30 a9 9 0 0 0 -18 0" stroke="#c58a50" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="24" cy="22" r="4.5" fill="${CREAM}" stroke="${INK}" stroke-width="2"/>` : "";
+  const hat = o.hat ? `<path d="M-15 -13 a15 12 0 0 1 30 0 z" fill="#6b4a36" stroke="${INK}" stroke-width="3"/><rect x="-17" y="-15" width="34" height="5" rx="2" fill="#8a6a52" stroke="${INK}" stroke-width="2"/>` : "";
+  return `<g transform="translate(${x} ${y}) scale(${s * (o.flip ? -1 : 1)} ${s})">
+    <rect x="-10" y="32" width="8" height="26" rx="3" fill="#5a4636" stroke="${INK}" stroke-width="2.5"/>
+    <rect x="3" y="32" width="8" height="26" rx="3" fill="#5a4636" stroke="${INK}" stroke-width="2.5"/>
+    <path d="M-12 11 q-14 10 -9 24" stroke="${INK}" stroke-width="9" fill="none" stroke-linecap="round"/>
+    <path d="M-12 11 q-14 10 -9 24" stroke="${robe}" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+    <circle cx="-21" cy="36" r="4.5" fill="${CREAM}" stroke="${INK}" stroke-width="2"/>
+    <path d="M-15 4 h30 l8 36 h-46 z" fill="${robe}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>
+    ${o.sash ? `<path d="M-17 22 h34" stroke="${o.sash}" stroke-width="4"/>` : ""}
+    <circle cx="0" cy="-9" r="14" fill="${CREAM}" stroke="${INK}" stroke-width="3"/>
+    <path d="M-14 -10 a14 14 0 0 1 28 0 q-7 -7 -14 -5 q-7 -2 -14 5 z" fill="${INK}"/>
+    <circle cx="-5" cy="-5" r="1.8" fill="${INK}"/><circle cx="5" cy="-5" r="1.8" fill="${INK}"/>
+    <path d="M-3.5 2 q3.5 3 7 0" stroke="${INK}" stroke-width="2" fill="none" stroke-linecap="round"/>
+    ${hat}${arm}${crook}${o.prop || ""}
+  </g>`;
+}
+
+function fence(x, y, w = 170, o = {}) {
+  const n = Math.round(w / 34);
+  let planks = "";
+  for (let i = 0; i < n; i++) {
+    const px = x + i * 34;
+    if (o.broken === i) {
+      planks += `<g transform="rotate(${o.tilt || 18} ${px + 9} ${y})"><path d="M${px} ${y + 4} l0 -48 l9 -8 l9 8 l0 48 z" fill="#e6b982" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/></g>`;
+    } else {
+      planks += `<path d="M${px} ${y + 4} l0 -48 l9 -8 l9 8 l0 48 z" fill="#d9a066" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>`;
+    }
+  }
+  const rw = n * 34 + 2;
+  return planks + `<rect x="${x - 8}" y="${y - 36}" width="${rw}" height="8" fill="#c58a50" stroke="${INK}" stroke-width="2.5"/><rect x="${x - 8}" y="${y - 16}" width="${rw}" height="8" fill="#c58a50" stroke="${INK}" stroke-width="2.5"/>`;
+}
+
+function road(d) {
+  return `<path d="${d}" stroke="${INK}" stroke-width="22" fill="none" stroke-linecap="round"/><path d="${d}" stroke="#efd9a7" stroke-width="16" fill="none" stroke-linecap="round"/>`;
+}
+
+function signpost(x, y) {
+  return `<rect x="${x - 4}" y="${y - 74}" width="8" height="80" fill="#b4793f" stroke="${INK}" stroke-width="3"/>
+    <path d="M${x - 4} ${y - 66} h-40 l-10 8 l10 8 h40 z" fill="#f0c36a" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M${x + 4} ${y - 48} h40 l10 8 l-10 8 h-40 z" fill="#fff" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M${x - 22} ${y - 74} l22 -14 l22 14 v16 h-44 z" fill="#ffe9c4" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/>
+    <text x="${x - 26}" y="${y - 53}" text-anchor="middle" font-size="16" font-weight="900" fill="${INK}">?</text>
+    <text x="${x + 26}" y="${y - 35}" text-anchor="middle" font-size="16" font-weight="900" fill="${INK}">?</text>
+    <text x="${x}" y="${y - 64}" text-anchor="middle" font-size="16" font-weight="900" fill="${INK}">?</text>`;
+}
+
+function boat(x, y, s = 1) {
+  return `<g transform="translate(${x} ${y}) scale(${s})">
+    <path d="M0 0 v-96" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>
+    <path d="M-4 -84 l-36 72 h36 z" fill="#ffe9c4" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M4 -92 l58 84 h-58 z" fill="#fff" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M0 -96 l-24 7 l24 7 z" fill="#e15a45" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M-62 0 h124 l-22 28 h-80 z" fill="#8a5a2b" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M-52 10 h104" stroke="#6b4423" stroke-width="3" stroke-linecap="round"/>
+  </g>`;
+}
+
+function lantern(x, y, s = 1) {
+  return `<g transform="translate(${x} ${y}) scale(${s})">
+    <path d="M0 -60 v12" stroke="${INK}" stroke-width="3"/>
+    <rect x="-11" y="-49" width="22" height="9" rx="2" fill="#e2a122" stroke="${INK}" stroke-width="2.5"/>
+    <ellipse cx="0" cy="-20" rx="22" ry="22" fill="#e94f3d" stroke="${INK}" stroke-width="3"/>
+    <path d="M-9 -40 q-6 20 0 40 M9 -40 q6 20 0 40 M0 -42 v44" stroke="#b73828" stroke-width="2" fill="none"/>
+    <rect x="-11" y="0" width="22" height="9" rx="2" fill="#e2a122" stroke="${INK}" stroke-width="2.5"/>
+    <path d="M0 9 v12 M-5 9 v10 M5 9 v10" stroke="#b47b0d" stroke-width="3" stroke-linecap="round"/>
+  </g>`;
+}
+
+function scissors(x, y, s = 1, rot = 0) {
+  return `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${s})">
+    <path d="M0 0 l34 -9 M0 0 l34 9" stroke="${INK}" stroke-width="9" stroke-linecap="round"/>
+    <path d="M0 0 l34 -9 M0 0 l34 9" stroke="#c4ced6" stroke-width="4.5" stroke-linecap="round"/>
+    <circle cx="-12" cy="-9" r="7" fill="none" stroke="${INK}" stroke-width="4"/>
+    <circle cx="-12" cy="9" r="7" fill="none" stroke="${INK}" stroke-width="4"/>
+    <circle r="2.5" fill="${INK}"/>
+  </g>`;
+}
+
+function woolBall(x, y, s = 1) {
+  return `<g transform="translate(${x} ${y}) scale(${s})"><circle r="14" fill="#fff" stroke="${INK}" stroke-width="3"/><path d="M-10 -8 q10 6 20 0 M-12 0 q12 8 24 0 M-10 8 q10 4 20 0" stroke="#c9b8a6" stroke-width="2" fill="none"/></g>`;
+}
+
+function ruyi(x, y, s = 1, rot = 0) {
+  return `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${s})">
+    <path d="M-6 52 q-30 -36 8 -106" stroke="${INK}" stroke-width="13" fill="none" stroke-linecap="round"/>
+    <path d="M-6 52 q-30 -36 8 -106" stroke="#c58a50" stroke-width="7" fill="none" stroke-linecap="round"/>
+    <circle cx="-16" cy="-66" r="13" fill="#e2a122" stroke="${INK}" stroke-width="3"/>
+    <circle cx="18" cy="-66" r="13" fill="#e2a122" stroke="${INK}" stroke-width="3"/>
+    <circle cx="2" cy="-80" r="14" fill="#e2a122" stroke="${INK}" stroke-width="3"/>
+    <circle cx="2" cy="-68" r="15" fill="#e2a122" stroke="${INK}" stroke-width="3"/>
+    <circle cx="2" cy="-70" r="4.5" fill="#fff2c4"/>
+  </g>`;
+}
+
+function podium(x, y) {
+  return `<rect x="${x - 84}" y="${y - 40}" width="56" height="50" fill="#d2b48c" stroke="${INK}" stroke-width="3"/>
+    <rect x="${x + 28}" y="${y - 40}" width="56" height="50" fill="#c49a6c" stroke="${INK}" stroke-width="3"/>
+    <rect x="${x - 28}" y="${y - 62}" width="56" height="72" fill="#e2a122" stroke="${INK}" stroke-width="3"/>
+    <text x="${x - 56}" y="${y - 8}" text-anchor="middle" font-size="22" font-weight="900" fill="${INK}">2</text>
+    <text x="${x}" y="${y - 22}" text-anchor="middle" font-size="26" font-weight="900" fill="${INK}">1</text>
+    <text x="${x + 56}" y="${y - 8}" text-anchor="middle" font-size="22" font-weight="900" fill="${INK}">3</text>`;
+}
+
+function dragon(x, y, s = 1) {
+  const G = "#3caf6d";
+  const body = "M-70 50 q-22 -40 18 -48 q40 -8 32 -40 q-6 -22 34 -20";
+  return `<g transform="translate(${x} ${y}) scale(${s})">
+    <path d="${body}" stroke="${INK}" stroke-width="22" fill="none" stroke-linecap="round"/>
+    <path d="${body}" stroke="${G}" stroke-width="14" fill="none" stroke-linecap="round"/>
+    <path d="${body}" stroke="#bfe49a" stroke-width="5" stroke-dasharray="6 11" fill="none" stroke-linecap="round"/>
+    <path d="M-46 6 l-6 14 M-24 -26 l-6 14" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>
+    <path d="M32 -77 l-8 -14 M48 -78 l8 -14" stroke="${INK}" stroke-width="7" stroke-linecap="round"/>
+    <path d="M32 -77 l-8 -14 M48 -78 l8 -14" stroke="#c58a50" stroke-width="3.5" stroke-linecap="round"/>
+    <path d="M24 -74 l-9 -6 M21 -62 l-11 0 M24 -50 l-9 6" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="40" cy="-60" r="19" fill="${G}" stroke="${INK}" stroke-width="3"/>
+    <ellipse cx="58" cy="-56" rx="13" ry="9" fill="${G}" stroke="${INK}" stroke-width="3"/>
+    <circle cx="64" cy="-59" r="1.6" fill="${INK}"/>
+    <circle cx="42" cy="-66" r="3.2" fill="${INK}"/><circle cx="43" cy="-67" r="1" fill="#fff"/>
+    <path d="M70 -58 q14 -4 16 8 M70 -52 q12 6 10 18" stroke="${INK}" stroke-width="2" fill="none" stroke-linecap="round"/>
+  </g>`;
+}
+
+function phoenix(x, y, s = 1) {
+  return `<g transform="translate(${x} ${y}) scale(${s})">
+    <path d="M12 2 q60 -14 84 16" stroke="${INK}" stroke-width="9" fill="none" stroke-linecap="round"/>
+    <path d="M14 6 q44 0 54 34" stroke="${INK}" stroke-width="9" fill="none" stroke-linecap="round"/>
+    <path d="M18 10 q16 34 -2 60" stroke="${INK}" stroke-width="9" fill="none" stroke-linecap="round"/>
+    <path d="M12 2 q60 -14 84 16" stroke="#f6a23b" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+    <path d="M14 6 q44 0 54 34" stroke="#e15a45" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+    <path d="M18 10 q16 34 -2 60" stroke="#ffd84d" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+    <path d="M-6 -8 q20 -44 46 -30 q-16 4 -22 22 q14 -6 24 0 q-20 4 -30 18 z" fill="#f6a23b" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>
+    <ellipse cx="0" cy="0" rx="26" ry="18" fill="#f0684f" stroke="${INK}" stroke-width="3"/>
+    <path d="M-28 -26 q2 -16 14 -18 M-22 -25 q10 -12 20 -10" stroke="#e15a45" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <circle cx="-30" cy="-14" r="13" fill="#f0684f" stroke="${INK}" stroke-width="3"/>
+    <path d="M-42 -17 l-13 6 l13 6 z" fill="#e2a122" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>
+    <circle cx="-33" cy="-16" r="2.2" fill="${INK}"/>
+  </g>`;
+}
+
+// ===== 题卡 =====
+const CARDS = [
+  { id: "sanyang", idiom: "三阳开泰", key: 1, fam: "阳", type: "成语", easy: true,
+    hint: "画里有三个发光的圆盘。四个字，是新年常说的吉祥话，第二个字和「羊」同音。",
+    story: "出自《易经》泰卦：天地相交、三阳生发，冬去春来。是新年最爱说的吉祥话，本字是「阳」不是「羊」。",
+    fools: ["阳春白雪", "吉祥如意", "扬眉吐气"],
+    pic: () => scene(`${sun(228, 58, 26)}${sun(134, 44, 16)}${sun(58, 80, 11)}${cloud(22, 104, 0.62)}${cloud(262, 104, 0.42)}
+      ${sheep(118, 150, 1, { face: "happy", blush: true, flag: "#e15a45" })}${spark(180, 84, 0.8)}${spark(276, 128, 0.6)}`) },
+
+  { id: "yangchang", idiom: "羊肠小道", key: 0, fam: "羊", type: "成语", easy: true,
+    hint: "小羊走的路又弯又窄，像它肚子里的一样东西。",
+    story: "羊的肠子弯弯细细，所以用「羊肠」比喻又弯又窄的小路。",
+    fools: ["歧路亡羊", "亡羊补牢", "羊入虎口"],
+    pic: () => scene(`${pine(278, 198, 1)}${pine(34, 146, 0.62)}
+      ${road("M-10 214 C60 190 40 150 110 140 S200 120 172 92 S112 64 150 34")}
+      <path d="M-10 214 C60 190 40 150 110 140 S200 120 172 92 S112 64 150 34" stroke="#d9b978" stroke-width="2.5" stroke-dasharray="6 9" fill="none"/>
+      ${sheep(100, 118, 0.72, { face: "happy" })}`) },
+
+  { id: "shencai", idiom: "神采飞扬", key: 3, fam: "扬", type: "成语",
+    hint: "小羊今天精神特别好，连鸟儿都跟着飞起来。最后一个字是提手旁。",
+    story: "神采＝精神风采，飞扬用提手旁的「扬」。形容人精神饱满、容光焕发。",
+    fools: ["扬眉吐气", "趾高气扬", "洋洋得意"],
+    pic: () => scene(`${cloud(30, 30, 0.85)}${cloud(226, 26, 0.7)}${bird(160, 60)}${bird(204, 100)}
+      ${sheep(140, 150, 1.05, { face: "happy", blush: true, flag: "#1687a2" })}
+      ${spark(250, 84, 0.9)}${spark(104, 96, 0.75)}${spark(256, 134, 0.6)}
+      <path d="M84 190 h-30 M78 200 h-20" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`) },
+
+  { id: "yangmei", idiom: "扬眉吐气", key: 0, fam: "扬", type: "成语",
+    hint: "看看小羊的眉毛，再看看它嘴里吐出来的东西。",
+    story: "出自李白《与韩荆州书》。扬起眉头、吐出闷气，形容摆脱压抑后非常痛快。",
+    fools: ["神采飞扬", "扬帆启航", "喜气洋洋"],
+    pic: () => scene(`${sun(264, 48, 18)}${spark(156, 44, 0.9)}${spark(58, 50, 0.7)}${sheepHead(100, 124, 1)}
+      ${cloud(172, 116, 0.3)}${cloud(214, 102, 0.42)}${cloud(250, 86, 0.5)}`) },
+
+  { id: "wangyang", idiom: "亡羊补牢", key: 1, fam: "羊", type: "成语", easy: true,
+    hint: "羊圈破了个洞，羊跑了。主人现在最该做的事是什么？",
+    story: "出自《战国策》：羊跑了才修羊圈，还不算晚。比喻出了问题及时补救。",
+    fools: ["歧路亡羊", "顺手牵羊", "掩耳盗铃"],
+    pic: () => scene(`${fence(150, 172, 170, { broken: 0, tilt: -22 })}
+      <path d="M146 168 q-14 -4 -28 0" stroke="${INK}" stroke-width="2.5" stroke-dasharray="3 5" fill="none"/>
+      ${sheep(78, 150, 0.9, { flip: true, face: "happy" })}
+      ${person(232, 138, 0.95, { flip: true, robe: "#3d6f86", armD: "M12 11 q10 -4 16 -2", hand: [28, 9] })}
+      <path d="M205 147 L199 130" stroke="${INK}" stroke-width="7" stroke-linecap="round"/>
+      <path d="M205 147 L199 130" stroke="#8a5a2b" stroke-width="3.5" stroke-linecap="round"/>
+      <rect x="189" y="120" width="21" height="12" rx="2" fill="#9aa6b0" stroke="${INK}" stroke-width="2.5" transform="rotate(-25 199.5 126)"/>`) },
+
+  { id: "qilu", idiom: "歧路亡羊", key: 3, fam: "羊", type: "成语",
+    hint: "大路分成了好几条岔路，羊走丢了。",
+    story: "出自《列子》：岔路太多，追羊的人不知该走哪条，羊就丢了。比喻情况复杂容易迷失方向。",
+    fools: ["亡羊补牢", "羊肠小道", "迷途知返"],
+    pic: () => scene(`${road("M160 222 C150 176 92 166 62 124 S34 72 34 40")}${road("M160 222 C160 170 172 120 166 36")}${road("M160 222 C176 176 232 166 256 124 S290 72 290 40")}
+      ${signpost(118, 172)}${person(84, 176, 0.85, { robe: "#b4793f" })}${sheep(272, 84, 0.4, { flip: true })}
+      <text x="278" y="58" font-size="24" font-weight="900" fill="#b73828">?</text><text x="124" y="138" font-size="26" font-weight="900" fill="#b73828">?</text>`,
+      { g1: "#d7edbb", g2: "#c5e3a3" }) },
+
+  { id: "shunshou", idiom: "顺手牵羊", key: 3, fam: "羊", type: "成语", easy: true,
+    hint: "这个人路过羊圈，顺手做了一件不该做的事。",
+    story: "趁便把别人的羊牵走。比喻顺手拿走不属于自己的东西——这可是不好的行为。",
+    fools: ["亡羊补牢", "羊入虎口", "浑水摸鱼"],
+    pic: () => scene(`${fence(-30, 150, 136)}
+      <path d="M147 157 Q172 176 202 184" stroke="#b4793f" stroke-width="2.5" fill="none"/>
+      ${sheep(118, 160, 0.85, { face: "o" })}
+      ${person(222, 150, 0.95, { robe: "#b4793f", armD: "M12 11 q12 8 12 20", hand: [24, 31],
+        prop: `<path d="M16 34 h16 l-3 14 h-10 z" fill="#d9a066" stroke="${INK}" stroke-width="2"/><path d="M18 34 q6 -10 12 0" stroke="${INK}" stroke-width="2" fill="none"/>` })}
+      <text x="104" y="116" font-size="24" font-weight="900" fill="#b73828">?</text>`) },
+
+  { id: "suwu", idiom: "苏武牧羊", key: 3, fam: "羊", type: "成语",
+    hint: "大雪天，一位古人拿着使节在放羊，一放就是十九年。",
+    story: "出自《汉书》：苏武出使被扣十九年，在北海边牧羊，手持汉节始终不降。赞美坚守气节。",
+    fools: ["亡羊补牢", "对牛弹琴", "守株待兔"],
+    pic: () => scene(`${pine(278, 198, 1, true)}${person(150, 146, 1, { robe: "#4a6b8a", sash: "#e2a122", hat: true, armD: "M12 11 q10 6 12 16", hand: [24, 28],
+        prop: `<path d="M26 -82 V44" stroke="${INK}" stroke-width="5.5" stroke-linecap="round"/><path d="M26 -82 V44" stroke="#8a5a2b" stroke-width="2.5" stroke-linecap="round"/><path d="M15 -78 h22" stroke="${INK}" stroke-width="3" stroke-linecap="round"/><ellipse cx="16" cy="-66" rx="3.5" ry="10" fill="#8a5a2b" stroke="${INK}" stroke-width="1.5"/><ellipse cx="26" cy="-62" rx="3.5" ry="10" fill="#8a5a2b" stroke="${INK}" stroke-width="1.5"/><ellipse cx="36" cy="-66" rx="3.5" ry="10" fill="#8a5a2b" stroke="${INK}" stroke-width="1.5"/>` })}
+      ${sheep(98, 176, 0.68, { face: "happy" })}${sheep(214, 180, 0.6, { flip: true })}
+      ${snow(30, 40)}${snow(80, 22)}${snow(140, 34)}${snow(210, 26)}${snow(260, 44)}${snow(300, 20)}${snow(56, 96)}${snow(240, 100)}${snow(296, 150)}${snow(20, 150)}`,
+      { sky1: "#e3f1fb", sky2: "#ffffff", g1: "#ffffff", g2: "#e8f2fb" }) },
+
+  { id: "yangzhi", idiom: "羊质虎皮", key: 0, fam: "羊", type: "成语",
+    hint: "披着老虎皮的，其实是一只发抖的小……",
+    story: "出自扬雄《法言》：羊披上虎皮，见草就高兴、见豺狼就发抖。比喻外表强大、内心虚弱。",
+    fools: ["狐假虎威", "羊入虎口", "虎背熊腰"],
+    pic: () => scene(`${cloud(40, 34, 0.8)}${spark(240, 90, 0.8)}${sheep(150, 154, 1.1, { face: "worried", hood: true, cape: true, tremble: true })}
+      <text x="236" y="120" font-size="26" font-weight="900" fill="#b73828">!</text>`) },
+
+  { id: "yangru", idiom: "羊入虎口", key: 0, fam: "羊", type: "成语",
+    hint: "小羊走到了哪里？旁边张着大嘴的是谁？",
+    story: "羊进了老虎嘴里很难生还。比喻落入险境、有去无回，提醒我们远离明显的危险。",
+    fools: ["虎入羊群", "羊质虎皮", "调虎离山"],
+    pic: () => scene(`${tigerFace(160, 104, 1.1)}${sheep(160, 129, 0.5, { face: "scared" })}`) },
+
+  { id: "huru", idiom: "虎入羊群", key: 2, fam: "羊", type: "成语",
+    hint: "谁来了？羊群吓得到处跑。",
+    story: "老虎冲进羊群，来回横行，羊群无法抵挡。比喻强者冲进弱者中间，对方难以抵抗。",
+    fools: ["羊入虎口", "如鱼得水", "狼吞虎咽"],
+    pic: () => scene(`${sheep(46, 162, 0.7, { flip: true, face: "scared", run: true })}${sheep(272, 160, 0.7, { face: "scared", run: true })}
+      ${sheep(104, 102, 0.52, { flip: true, face: "scared", run: true })}${sheep(242, 104, 0.52, { face: "scared", run: true })}
+      ${tiger(160, 160, 0.95, { flip: true })}
+      <path d="M206 176 h26 M208 186 h18" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>
+      <text x="14" y="112" font-size="20" font-weight="900" fill="#b73828">!!</text><text x="290" y="118" font-size="20" font-weight="900" fill="#b73828">!!</text>`) },
+
+  { id: "shiyang", idiom: "十羊九牧", key: 1, fam: "羊", type: "成语",
+    hint: "数一数：羊多，还是放羊的人多？",
+    story: "出自《隋书》：十只羊配九个牧人。比喻管的人太多、真正干活的人太少。",
+    fools: ["九牛一毛", "三人成虎", "七上八下"],
+    pic: () => scene(`${person(36, 138, 0.85, { robe: "#3d6f86", crook: true })}${person(92, 112, 0.7, { robe: "#b4793f", crook: true })}
+      ${person(164, 108, 0.7, { robe: "#1f8a4c", crook: true })}${person(232, 112, 0.7, { robe: "#8a5a10", crook: true, flip: true })}
+      ${person(288, 138, 0.85, { robe: "#7a4e8c", crook: true, flip: true })}
+      ${sheep(124, 164, 0.8, { face: "o" })}${sheep(208, 172, 0.74, { face: "o", flip: true })}
+      ${person(170, 168, 0.6, { robe: "#b73828", crook: true })}`) },
+
+  { id: "yangmao", idiom: "羊毛出在羊身上", key: 0, fam: "羊", type: "俗语",
+    hint: "剪下来的毛，是从谁身上长出来的？",
+    story: "俗语：羊毛当然长在羊身上。比喻表面上的好处，归根到底还是自己出的钱。",
+    fools: ["不管三七二十一", "打破砂锅问到底", "身在福中不知福"],
+    pic: () => scene(`${sheep(176, 150, 1.05, { face: "happy", patch: true, blush: true })}${scissors(130, 132, 1.1, 30)}
+      ${cloud(96, 150, 0.3)}${cloud(120, 176, 0.26)}${woolBall(268, 186, 1)}
+      <path d="M254 186 Q230 200 214 184" stroke="#c9b8a6" stroke-width="2.5" fill="none"/>`) },
+
+  { id: "jixiang", idiom: "吉祥如意", key: 1, fam: "祥", type: "成语", easy: true,
+    hint: "小羊和哪个字同音？它送来了一句祝福。",
+    story: "古人常把「吉祥」写成「吉羊」，羊和祥同音，羊是送吉祥的小使者。祝一切顺心。",
+    fools: ["万事大吉", "龙凤呈祥", "三阳开泰"],
+    pic: () => scene(`${sun(50, 52, 18)}${xiangyun(226, 40, 0.8)}${xiangyun(96, 84, 0.6)}
+      ${ruyi(232, 162, 1.1, 12)}${sheep(104, 152, 1, { face: "happy", blush: true, flag: "#e15a45" })}`) },
+
+  { id: "xiqi", idiom: "喜气洋洋", key: 2, fam: "洋", type: "成语", easy: true,
+    hint: "过年啦！红红的灯笼挂起来，到处都是喜庆的样子。",
+    story: "「洋洋」是盛大、满满的样子。形容喜庆热闹、笑容满面。是三点水的「洋」，不是小羊。",
+    fools: ["洋洋得意", "欢天喜地", "喜上眉梢"],
+    pic: () => scene(`${lantern(64, 62)}${lantern(160, 52, 0.85)}${lantern(256, 62)}
+      <rect x="96" y="92" width="8" height="12" fill="#1687a2" transform="rotate(24 100 98)"/><rect x="212" y="86" width="8" height="12" fill="#1687a2" transform="rotate(-18 216 92)"/>
+      <rect x="126" y="76" width="8" height="12" fill="#1f8a4c" transform="rotate(40 130 82)"/><rect x="186" y="104" width="8" height="12" fill="#1f8a4c" transform="rotate(-30 190 110)"/>
+      <circle cx="112" cy="116" r="4" fill="#e2a122"/><circle cx="206" cy="70" r="4" fill="#e2a122"/><circle cx="148" cy="96" r="3.5" fill="#e94f3d"/><circle cx="176" cy="80" r="3.5" fill="#e94f3d"/>
+      ${sheep(150, 150, 1.05, { face: "happy", blush: true, flag: "#e15a45", jump: true })}`,
+      { g1: "#fbd9d0", g2: "#f6c4b8" }) },
+
+  { id: "yangyang", idiom: "洋洋得意", key: 0, fam: "洋", type: "成语",
+    hint: "站在第一名的领奖台上，别提多得意了。",
+    story: "出自《史记》：晏子的车夫觉得自己给宰相赶车很了不起，「意气洋洋」。形容非常得意的样子。",
+    fools: ["喜气洋洋", "趾高气扬", "得意忘形"],
+    pic: () => scene(`${cloud(36, 30, 0.75)}${spark(88, 96, 1)}${spark(238, 84, 1.1)}${spark(206, 126, 0.6)}
+      ${podium(160, 198)}${sheep(160, 100, 0.9, { face: "proud", tilt: -16, blush: true, medal: true })}`) },
+
+  { id: "yangfan", idiom: "扬帆启航", key: 0, fam: "扬", type: "祝福语", easy: true,
+    hint: "小羊当上了船长，把帆升起来，出发！",
+    story: "祝福语：扬帆＝升起船帆。「羊帆启航」借羊的谐音，祝新年出发就顺风。",
+    fools: ["一帆风顺", "乘风破浪", "扬眉吐气"],
+    pic: () => scene(`${sun(268, 46, 18)}${cloud(26, 34, 0.8)}${bird(96, 70, 0.9)}${bird(132, 52, 0.7)}
+      ${boat(160, 172, 1)}${sheep(146, 153, 0.5, { face: "happy", flag: "#e15a45" })}`, { sea: true, ground: false }) },
+
+  { id: "yangchun", idiom: "阳春白雪", key: 0, fam: "阳", type: "成语",
+    hint: "左边是温暖的春天，右边是白白的雪。这也是两首古老歌曲的名字。",
+    story: "出自宋玉：《阳春》《白雪》是楚国的高雅歌曲，能跟着唱的人很少。比喻高深的文学艺术。",
+    fools: ["下里巴人", "白雪皑皑", "鸟语花香"],
+    pic: () => scene(`${sun(66, 54, 20)}
+      <text x="150" y="64" font-size="32" font-weight="900" fill="#1687a2">♪</text><text x="178" y="46" font-size="26" font-weight="900" fill="#1687a2">♫</text>
+      <path d="M170 152 Q250 132 330 142 L330 230 L170 230 Z" fill="#fff" stroke="${INK}" stroke-width="2.5"/>
+      <path d="M-10 152 Q50 120 96 96 M40 128 l22 -14 M62 114 l-4 -22" stroke="#8a5a2b" stroke-width="5" fill="none" stroke-linecap="round"/>
+      ${blossom(96, 92)}${blossom(60, 88, 0.9)}${blossom(38, 110, 0.9)}${blossom(84, 108, 0.85)}${blossom(16, 138, 0.9)}${blossom(112, 100, 0.8)}${blossom(70, 130, 0.8)}
+      ${pine(262, 190, 0.95, true)}
+      ${snow(200, 92)}${snow(240, 70)}${snow(286, 96)}${snow(306, 60)}${snow(212, 130)}${snow(300, 140)}`) },
+
+  { id: "zhigao", idiom: "趾高气扬", key: 3, fam: "扬", type: "成语",
+    hint: "走路把脚抬得老高，鼻子朝天，太骄傲啦。",
+    story: "出自《左传》：楚国将军走路脚抬得老高、心气不固，后来果然打了败仗。形容骄傲自满、得意忘形。",
+    fools: ["神采飞扬", "得意忘形", "昂首挺胸"],
+    pic: () => scene(`${cloud(36, 34, 0.75)}${spark(232, 86, 1)}${spark(262, 130, 0.7)}${spark(96, 96, 0.7)}
+      ${sheep(150, 150, 1.15, { face: "proud", tilt: -22, blush: true, lift: true, flag: "#e2a122" })}
+      <path d="M84 186 h-30 M90 196 h-22" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`) },
+
+  { id: "longfeng", idiom: "龙凤呈祥", key: 3, fam: "祥", type: "成语",
+    hint: "两种神兽凑在一起，是喜庆的好兆头。",
+    story: "龙和凤都是吉祥的神兽，它们一起出现，是喜庆吉祥的好兆头。",
+    fools: ["吉祥如意", "龙飞凤舞", "画龙点睛"],
+    pic: () => scene(`${cloud(28, 30, 0.7)}${cloud(232, 22, 0.7)}${xiangyun(110, 150, 0.7)}
+      ${dragon(92, 150, 1)}${phoenix(222, 112, 1)}
+      <circle cx="164" cy="58" r="10" fill="#ffd84d" stroke="${INK}" stroke-width="3"/>${spark(188, 36, 0.8)}${spark(140, 30, 0.6)}`,
+      { ground: false }) }
+];
+
+// ===== 游戏状态 =====
+const $ = (id) => document.getElementById(id);
+const FAM_TEXT = {
+  羊: "「羊」就是小羊本字", 阳: "「阳」和「羊」同音", 扬: "「扬」和「羊」同音",
+  祥: "「祥」和「羊」同音", 洋: "「洋」和「羊」同音"
+};
+
+const state = {
+  phase: "setup",
+  mode: "host",
+  total: 5,
+  limit: 0,
+  need: 3,
+  player: "",
+  sign: "",
+  deck: [],
+  idx: 0,
+  results: [],
+  current: null,
+  hinted: false,
+  judged: false,
+  opts: [],
+  picked: -1,
+  lastFrom: "",
+  timer: null,
+  timerGen: 0,
+  sound: true,
+  audio: null
+};
+
+function shuffle(list) {
+  const a = list.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function beep(kind) {
+  if (!state.sound) return;
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if (!Ctx) return;
+  if (!state.audio) state.audio = new Ctx();
+  const ctx = state.audio;
+  if (ctx.state === "suspended") ctx.resume();
+  const notes = {
+    pop: [660], flip: [520, 660], ok: [523, 659, 784], bad: [196, 155],
+    star: [659, 784, 1047, 1319], tick: [880], win: [523, 659, 784, 1046, 784, 1046]
+  }[kind] || [440];
+  notes.forEach((freq, i) => {
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = kind === "bad" ? "sawtooth" : (kind === "pop" ? "triangle" : "sine");
+    o.frequency.setValueAtTime(freq, ctx.currentTime + i * 0.09);
+    if (kind === "pop") o.frequency.exponentialRampToValueAtTime(freq * 1.6, ctx.currentTime + 0.12);
+    o.connect(g);
+    g.connect(ctx.destination);
+    const t = ctx.currentTime + i * 0.09;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.08, t + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + (kind === "pop" ? 0.16 : 0.18));
+    o.start(t);
+    o.stop(t + 0.2);
+  });
+}
+
+function confetti(n) {
+  for (let i = 0; i < n; i++) {
+    const d = document.createElement("div");
+    d.className = "confetti";
+    d.style.left = Math.random() * 100 + "vw";
+    d.style.background = ["#e15a45", "#e2a122", "#1687a2", "#1f8a4c", "#f6c56b"][i % 5];
+    d.style.animationDelay = Math.random() * 0.2 + "s";
+    document.body.appendChild(d);
+    setTimeout(() => d.remove(), 1400);
+  }
+}
+
+function clearTimer() {
+  state.timerGen++;
+  if (state.timer) clearInterval(state.timer);
+  state.timer = null;
+}
+
+function paintTime(sec, ratio, urgent) {
+  $("timeNum").textContent = state.limit ? String(sec) : "–";
+  $("timeBar").style.transform = "scaleX(" + Math.max(0, ratio) + ")";
+  $("timerWrap").classList.toggle("urgent", !!urgent);
+}
+
+function startTimer(sec, onEnd) {
+  clearTimer();
+  const gen = state.timerGen;
+  const total = sec * 1000;
+  const end = Date.now() + total;
+  let lastTick = sec;
+  const step = () => {
+    if (gen !== state.timerGen) return;
+    const left = Math.max(0, end - Date.now());
+    const s = Math.ceil(left / 1000);
+    paintTime(s, left / total, s <= 5 && left > 0);
+    if (s <= 5 && s > 0 && s !== lastTick) beep("tick");
+    lastTick = s;
+    if (left <= 0) {
+      clearTimer();
+      onEnd();
+    }
+  };
+  state.timer = setInterval(step, 100);
+  step();
+}
+
+function setSay(text) {
+  $("stageSay").textContent = text;
+}
+
+function readSettings() {
+  state.mode = $("mode").value;
+  state.total = Number($("count").value);
+  state.need = Math.ceil(state.total * 0.6);
+  state.limit = Number($("limit").value);
+  state.player = $("player").value.trim();
+  state.sign = $("sign").value.trim();
+  $("needHint").textContent = "猜中 " + state.need + " 张即通关";
+}
+
+function renderTally() {
+  const got = state.results.filter((r) => r.got).length;
+  const stars = state.results.filter((r) => r.star).length;
+  $("tGot").textContent = got;
+  $("tStar").textContent = stars;
+  $("tNeed").textContent = "猜中 " + state.need + " 张通关";
+  const ul = $("tList");
+  ul.innerHTML = "";
+  for (let i = 0; i < state.total; i++) {
+    const r = state.results[i];
+    const li = document.createElement("li");
+    if (r) {
+      li.className = r.got ? "ok" : "bad";
+      const a = document.createElement("span");
+      a.textContent = r.card.idiom;
+      const b = document.createElement("span");
+      b.className = "mark";
+      b.textContent = (r.got ? "✓" : "✗") + (r.star ? " ★" : "");
+      li.append(a, b);
+    } else {
+      li.className = (i === state.idx && ["drawn", "open", "flipped"].includes(state.phase)) ? "cur" : "todo";
+      const a = document.createElement("span");
+      a.textContent = "第 " + (i + 1) + " 张";
+      const b = document.createElement("span");
+      b.className = "mark";
+      b.textContent = li.className === "cur" ? "进行中" : "？";
+      li.append(a, b);
+    }
+    ul.appendChild(li);
+  }
+}
+
+function renderPanel() {
+  const p = $("panel");
+  p.innerHTML = "";
+  const say = (text, kind) => {
+    const el = document.createElement("p");
+    el.className = "say" + (kind ? " " + kind : "");
+    el.textContent = text;
+    p.appendChild(el);
+  };
+  const btn = (label, cls, fn) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "big " + cls;
+    b.textContent = label;
+    b.addEventListener("click", fn);
+    return b;
+  };
+  const row = (...kids) => {
+    const r = document.createElement("div");
+    r.className = "row";
+    r.append(...kids);
+    p.appendChild(r);
+  };
+  const host = state.mode === "host";
+  const last = state.results[state.results.length - 1];
+  const isLast = state.results.length >= state.total;
+
+  if (state.phase === "drawn") {
+    row(btn("翻开卡片", "gold", openCard));
+  } else if (state.phase === "open") {
+    if (host) {
+      if (state.hinted) {
+        const hb = document.createElement("div");
+        hb.className = "hintbox show";
+        hb.textContent = "主持提示：" + state.current.hint;
+        p.appendChild(hb);
+      }
+      const hintBtn = btn("给点提示", "navy", useHint);
+      if (state.hinted) hintBtn.disabled = true;
+      row(hintBtn, btn("看答案", "gold", () => reveal("host")));
+    } else {
+      const grid = document.createElement("div");
+      grid.className = "opts";
+      state.opts.forEach((text, i) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "opt";
+        const k = document.createElement("span");
+        k.className = "key";
+        k.textContent = String(i + 1);
+        b.append(k, document.createTextNode(text));
+        b.addEventListener("click", () => pick(i));
+        grid.appendChild(b);
+      });
+      p.appendChild(grid);
+    }
+  } else if (state.phase === "flipped") {
+    if (!host) {
+      const grid = document.createElement("div");
+      grid.className = "opts";
+      state.opts.forEach((text, i) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "opt";
+        if (text === state.current.idiom) b.classList.add("ok");
+        else if (i === state.picked) b.classList.add("bad");
+        b.disabled = true;
+        const k = document.createElement("span");
+        k.className = "key";
+        k.textContent = String(i + 1);
+        b.append(k, document.createTextNode(text));
+        grid.appendChild(b);
+      });
+      p.appendChild(grid);
+    }
+    if (host && !state.judged) {
+      say("猜对了吗？请主持来判");
+      row(btn("没猜中", "grey", () => judge("miss")),
+          btn("猜对了 +1", "green", () => judge("got")),
+          btn("猜对，典故也讲得好 ★", "gold", () => judge("star")));
+      return;
+    }
+    if (last) {
+      if (state.lastFrom === "timeout") say("时间到，这一张没算", "bad");
+      else if (host) say(last.got ? (last.star ? "猜对了，典故星 +1 ★" : "猜对了，+1 张") : "这一张没猜中", last.got ? "ok" : "bad");
+      else say(last.got ? "答对了！+1 张" : "答错啦，正确答案在卡片背面", last.got ? "ok" : "bad");
+    }
+    row(btn(isLast ? "看结果" : "抽下一张", "gold", nextCard));
+  }
+}
+
+function showIdle() {
+  state.phase = "idle";
+  state.current = null;
+  state.hinted = false;
+  state.judged = false;
+  state.picked = -1;
+  clearTimer();
+  paintTime(state.limit || 0, 1, false);
+  $("boxWrap").hidden = false;
+  $("cardWrap").hidden = true;
+  $("roundLabel").textContent = "第 " + (state.idx + 1) + " / " + state.total + " 张";
+  setSay(state.idx === 0 ? "盲盒里有 " + state.total + " 张图画卡，点「抽一张」开始。" : "再抽一张，继续闯关。");
+  renderPanel();
+  renderTally();
+}
+
+function startRound() {
+  readSettings();
+  const all = shuffle(CARDS.map((_, i) => i));
+  const easyAt = all.findIndex((i) => CARDS[i].easy);
+  if (easyAt > 0) [all[0], all[easyAt]] = [all[easyAt], all[0]];
+  state.deck = all.slice(0, state.total);
+  state.idx = 0;
+  state.results = [];
+  $("footRule").textContent = (state.mode === "host"
+    ? "看图口头猜成语　猜不出请主持给提示　猜对 +1　讲出典故 +★"
+    : "看图四选一　键盘按 1 2 3 4　答对 +1") +
+    (state.limit ? "　每张 " + state.limit + " 秒" : "　不限时") + "　猜中 " + state.need + " 张通关";
+  $("setup").classList.remove("show");
+  $("win").classList.remove("show");
+  if (state.audio && state.audio.state === "suspended") state.audio.resume();
+  showIdle();
+}
+
+function drawCard() {
+  if (state.phase !== "idle") return;
+  state.phase = "drawing";
+  beep("pop");
+  const box = $("box");
+  box.classList.remove("shake");
+  void box.offsetWidth;
+  box.classList.add("shake");
+  $("drawBtn").disabled = true;
+  setTimeout(() => {
+    state.current = CARDS[state.deck[state.idx]];
+    $("pic").innerHTML = state.current.pic();
+    const card = $("card");
+    card.classList.remove("open", "flipped", "pop");
+    void card.offsetWidth;
+    card.classList.add("pop");
+    $("boxWrap").hidden = true;
+    $("cardWrap").hidden = false;
+    $("drawBtn").disabled = false;
+    state.phase = "drawn";
+    setSay("抽到一张图画卡！点卡片翻开。");
+    if (state.mode === "pick") state.opts = shuffle([state.current.idiom, ...state.current.fools]);
+    renderPanel();
+    renderTally();
+  }, 480);
+}
+
+function openCard() {
+  if (state.phase !== "drawn") return;
+  state.phase = "open";
+  beep("flip");
+  $("card").classList.add("open");
+  setSay(state.mode === "host" ? "看图画，猜成语——大声说出来！" : "看图画，四个里面选一个：");
+  renderPanel();
+  if (state.limit) startTimer(state.limit, () => reveal("timeout"));
+}
+
+function useHint() {
+  if (state.phase !== "open" || state.mode !== "host" || state.hinted) return;
+  state.hinted = true;
+  beep("flip");
+  renderPanel();
+}
+
+function reveal(from) {
+  if (state.phase !== "open") return;
+  state.phase = "flipped";
+  clearTimer();
+  paintTime(0, 0, false);
+  const c = state.current;
+  state.lastFrom = from;
+  $("ansTag").textContent = FAM_TEXT[c.fam] + " · " + c.type;
+  $("ansIdiom").innerHTML = c.idiom.split("").map((ch, i) => (i === c.key ? "<em>" + ch + "</em>" : ch)).join("");
+  $("ansStory").textContent = c.story;
+  $("ansAsk").textContent = state.mode === "host" ? "请闯关者用一句话讲讲这个典故，主持来判。" : "读一读典故，讲给同伴听。";
+  $("card").classList.add("flipped");
+  if (from === "timeout") {
+    state.judged = true;
+    state.results.push({ card: c, got: false, star: false, hinted: state.hinted });
+    beep("bad");
+  }
+  setSay("答案在卡片背面");
+  renderPanel();
+  renderTally();
+}
+
+function pick(i) {
+  if (state.phase !== "open" || state.mode !== "pick") return;
+  state.picked = i;
+  const ok = state.opts[i] === state.current.idiom;
+  state.results.push({ card: state.current, got: ok, star: false, hinted: false });
+  state.judged = true;
+  reveal(ok ? "pick-ok" : "pick-bad");
+  beep(ok ? "ok" : "bad");
+  if (ok) confetti(18);
+}
+
+function judge(kind) {
+  if (state.phase !== "flipped" || state.mode !== "host" || state.judged) return;
+  state.judged = true;
+  const got = kind !== "miss";
+  const star = kind === "star";
+  state.results.push({ card: state.current, got, star, hinted: state.hinted });
+  state.lastFrom = "host";
+  beep(star ? "star" : got ? "ok" : "bad");
+  if (got) confetti(star ? 30 : 16);
+  renderPanel();
+  renderTally();
+}
+
+function nextCard() {
+  if (state.phase !== "flipped" || !state.judged) return;
+  state.idx++;
+  if (state.idx >= state.total) {
+    finish();
+    return;
+  }
+  showIdle();
+}
+
+function finish() {
+  state.phase = "win";
+  clearTimer();
+  paintTime(0, 0, false);
+  const got = state.results.filter((r) => r.got).length;
+  const stars = state.results.filter((r) => r.star).length;
+  const pass = got >= state.need;
+  $("winTitle").textContent = pass ? (state.player ? state.player + " 通关啦！" : "通关啦！") : "差一点点，再抽一轮！";
+  $("winScore").textContent = "猜中 " + got + " / " + state.results.length + " 张　典故星 ★ " + stars;
+  $("winBless").textContent = pass ? "喜气洋洋，吉祥如意！" : "亡羊补牢，下一轮一定行！";
+  const ul = $("review");
+  ul.innerHTML = "";
+  if (!state.results.length) {
+    const li = document.createElement("li");
+    li.textContent = "这一轮还没抽卡。";
+    ul.appendChild(li);
+  }
+  state.results.forEach((r) => {
+    const li = document.createElement("li");
+    li.className = r.got ? "ok" : "bad";
+    const b = document.createElement("b");
+    b.textContent = r.card.idiom;
+    const mk = document.createElement("span");
+    mk.className = "mk " + (r.got ? "ok" : "bad");
+    mk.textContent = (r.got ? "✓" : "✗") + (r.star ? " ★" : "");
+    const small = document.createElement("small");
+    small.textContent = r.card.story;
+    li.append(mk, b, small);
+    ul.appendChild(li);
+  });
+  $("win").classList.add("show");
+  beep(pass ? "win" : "bad");
+  if (pass) confetti(50);
+}
+
+function backHome() {
+  state.phase = "setup";
+  clearTimer();
+  paintTime(0, 0, false);
+  $("timeNum").textContent = "–";
+  $("timerWrap").classList.remove("urgent");
+  $("win").classList.remove("show");
+  $("setup").classList.add("show");
+  $("boxWrap").hidden = false;
+  $("cardWrap").hidden = true;
+  $("card").classList.remove("open", "flipped");
+  $("panel").innerHTML = "";
+  $("tList").innerHTML = "";
+  $("tGot").textContent = "0";
+  $("tStar").textContent = "0";
+  $("roundLabel").textContent = "准备好了吗";
+  setSay("点「抽一张」，从祥羊盲盒里抽出一张图画卡。");
+}
+
+function buildPoster() {
+  const root = $("posterBody");
+  root.innerHTML = "";
+  const h = document.createElement("h2");
+  h.textContent = "看图猜“羊”·谐音盲盒";
+  const s = document.createElement("div");
+  s.className = "ps";
+  s.textContent = "口号：抽一张，猜一猜，图画里藏着一只“羊”！";
+  const dl = document.createElement("dl");
+  const rows = [
+    ["游戏名称", "看图猜“羊”·谐音盲盒（侧重联想与典故）"],
+    ["活动目标", "通过图像联想含“羊 / 阳 / 扬 / 祥”的成语，并能简述典故。"],
+    ["准备材料", "图画卡 " + CARDS.length + " 张（正面图画，背面成语及一句典故提示）+“祥羊盲盒”抽题箱。"],
+    ["人数", "闯关者 1 人（或 1 队）；主持 1 人读提示、翻答案、判对错、讲典故。自己玩可选“四选一”。"],
+    ["玩法步骤", "1. 点“抽一张”，从盲盒抽出一张图画卡。2. 翻开图画，看图说出成语。3. 猜不出，请主持给一句提示。4. 主持翻开答案判对错；能讲一句典故，再加一颗星。5. 抽下一张，抽满一轮看结果。"],
+    ["时限", state.limit ? "每张 " + state.limit + " 秒，超时自动翻开答案。" : "不限时，由主持掌握节奏。"],
+    ["通关", "一轮 " + state.total + " 张，猜中 " + state.need + " 张即通关。"],
+    ["犯规怎么办", "偷看答案、别人代答、喧哗提示：这一张不算，主持判定。有争执先举手，不争抢鼠标键盘。"],
+    ["安全提示", "坐定或站着看屏幕，不奔跑、不推搡。轻声商量，爱护电脑。"]
+  ];
+  rows.forEach(([k, v]) => {
+    const dt = document.createElement("dt");
+    dt.textContent = k;
+    const dd = document.createElement("dd");
+    dd.textContent = v;
+    dl.append(dt, dd);
+  });
+  const sign = document.createElement("div");
+  sign.className = "sign";
+  sign.textContent = "设计署名：" + state.sign;
+  const close = document.createElement("div");
+  close.className = "start-row";
+  const btn = document.createElement("button");
+  btn.className = "big gold";
+  btn.type = "button";
+  btn.textContent = "关上规则牌";
+  btn.addEventListener("click", () => $("poster").classList.remove("show"));
+  close.appendChild(btn);
+  root.append(h, s, dl);
+  if (state.sign) root.append(sign);
+  root.append(close);
+}
+
+function primary() {
+  switch (state.phase) {
+    case "idle": drawCard(); break;
+    case "drawn": openCard(); break;
+    case "open": if (state.mode === "host") reveal("host"); break;
+    case "flipped": if (state.mode === "pick" || state.judged) nextCard(); break;
+  }
+}
+
+document.addEventListener("keydown", (e) => {
+  if (e.repeat) return;
+  const t = e.target;
+  if (t && (t.tagName === "INPUT" || t.tagName === "SELECT" || t.tagName === "BUTTON")) return;
+  if (["setup", "poster", "win"].some((id) => $(id).classList.contains("show"))) return;
+  if (e.key === " " || e.key === "Enter") {
+    e.preventDefault();
+    primary();
+    return;
+  }
+  const k = e.key;
+  if (state.phase === "open" && state.mode === "pick" && "1234".includes(k)) {
+    e.preventDefault();
+    pick(Number(k) - 1);
+  } else if (state.phase === "flipped" && state.mode === "host" && !state.judged) {
+    if (k === "1") judge("miss");
+    else if (k === "2") judge("got");
+    else if (k === "3") judge("star");
+  }
+});
+
+$("count").addEventListener("change", () => {
+  $("needHint").textContent = "猜中 " + Math.ceil(Number($("count").value) * 0.6) + " 张即通关";
+});
+$("cover").addEventListener("click", openCard);
+$("drawBtn").addEventListener("click", drawCard);
+$("startBtn").addEventListener("click", startRound);
+$("againBtn").addEventListener("click", startRound);
+$("backBtn").addEventListener("click", backHome);
+$("endBtn").addEventListener("click", () => {
+  if (state.phase === "setup" || state.phase === "win" || state.phase === "drawing") return;
+  finish();
+});
+$("ruleBtn").addEventListener("click", () => {
+  if (state.phase === "setup") readSettings();
+  buildPoster();
+  $("poster").classList.add("show");
+});
+$("openPoster").addEventListener("click", () => {
+  readSettings();
+  buildPoster();
+  $("poster").classList.add("show");
+});
+$("soundBtn").addEventListener("click", () => {
+  state.sound = !state.sound;
+  $("soundBtn").textContent = "声音：" + (state.sound ? "开" : "关");
+  if (state.sound) beep("ok");
+});
+$("fullBtn").addEventListener("click", () => {
+  if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+  else document.exitFullscreen?.();
+});
+</script>
+</body>
+</html>
