@@ -718,6 +718,7 @@ function sheep(x, y, s = 1, o = {}) {
   } else if (o.face === "proud") {
     eyes = `<path d="M33 -9 h6 M42 -9 h6" stroke="${INK}" stroke-width="2.6" stroke-linecap="round"/>`;
     mouth = `<path d="M37 0 q4 4 9 -1" stroke="${INK}" stroke-width="2.2" fill="none" stroke-linecap="round"/>`;
+    if (o.highStep) brows = `<path d="M31 -18 q5 -6 9 1 M42 -18 q5 -6 9 1" stroke="${INK}" stroke-width="2.6" fill="none" stroke-linecap="round"/>`;
   } else if (o.face === "worried") {
     eyes = `<circle cx="36" cy="-9" r="3.6" fill="#fff" stroke="${INK}" stroke-width="1.6"/><circle cx="45" cy="-9" r="3.6" fill="#fff" stroke="${INK}" stroke-width="1.6"/><circle cx="36.5" cy="-8" r="1.5" fill="${INK}"/><circle cx="45.5" cy="-8" r="1.5" fill="${INK}"/>`;
     mouth = `<path d="M38 1 q3 -3 6 0" stroke="${INK}" stroke-width="2.2" fill="none" stroke-linecap="round"/>`;
@@ -734,11 +735,15 @@ function sheep(x, y, s = 1, o = {}) {
     else if (o.jump) legs = `<path d="M-20 18 l-8 8 M-10 20 l-2 11 M8 20 l2 11 M18 18 l8 8" ${L}/>`;
     else if (o.tremble) legs = `<path d="M-20 18 q-3 6 0 11 q3 5 0 7 M-10 20 q-3 6 0 10 q3 5 0 8 M8 20 q3 6 0 10 q-3 5 0 8 M18 18 q3 6 0 11 q-3 5 0 7" ${L}/>`;
     else if (o.lift) legs = `<path d="M-20 18 V36 M-10 20 V38 M8 20 V38" ${L}/><path d="M18 16 l11 -3 l9 7" ${L}/>`;
+    else if (o.highStep) legs = `<path d="M-20 18 V36 M-10 20 V38 M8 20 V36" ${L}/>`;
     else legs = `<path d="M-20 18 V36 M-10 20 V38 M8 20 V38 M18 18 V36" ${L}/>`;
   }
   const cape = o.cape ? `<path d="M-36 -6 Q0 -50 36 -8 L30 10 Q0 -14 -30 12 Z" fill="#f6a23b" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><path d="M-22 -18 l5 10 M-4 -28 l1 11 M14 -24 l-3 10 M28 -14 l-5 8" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>` : "";
   const hood = o.hood ? `<circle cx="28" cy="-22" r="7" fill="#f6a23b" stroke="${INK}" stroke-width="2.5"/><circle cx="52" cy="-22" r="7" fill="#f6a23b" stroke="${INK}" stroke-width="2.5"/><circle cx="40" cy="-8" r="19" fill="#f6a23b" stroke="${INK}" stroke-width="3"/><path d="M27 -16 l6 2 M54 -16 l-6 2 M34 -24 l2 5 M47 -24 l-2 5" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>` : "";
   const medal = o.medal ? `<path d="M24 -8 l6 14 M34 -10 l-3 16" stroke="#b73828" stroke-width="2.4" fill="none" stroke-linecap="round"/><circle cx="29" cy="10" r="5.5" fill="#ffd84d" stroke="${INK}" stroke-width="2"/>` : "";
+  const pelt = o.pelt ? `<ellipse cx="0" cy="2" rx="36" ry="26" fill="#f6a23b" stroke="${INK}" stroke-width="3"/>
+    <path d="M-26 -6 l7 12 M-8 -14 l2 16 M10 -14 l0 16 M24 -8 l-5 12" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>
+    <path d="M-24 8 q6 8 0 10 M-6 10 q6 8 0 10 M12 8 q6 8 0 10" stroke="${INK}" stroke-width="3" fill="none" stroke-linecap="round"/>` : "";
   return `<g transform="translate(${x} ${y}) scale(${s * (o.flip ? -1 : 1)} ${s})">
     ${legs}
     <circle cx="-37" cy="-4" r="6" fill="${W}" stroke="${INK}" stroke-width="3"/>
@@ -746,6 +751,7 @@ function sheep(x, y, s = 1, o = {}) {
     <circle cx="-22" cy="-14" r="12" fill="${W}" stroke="${INK}" stroke-width="3"/>
     <circle cx="0" cy="-19" r="13" fill="${W}" stroke="${INK}" stroke-width="3"/>
     <circle cx="22" cy="-14" r="12" fill="${W}" stroke="${INK}" stroke-width="3"/>
+    ${pelt}
     ${o.flag ? `<path d="M0 -31 l-2 -15 l9 6 z" fill="${o.flag}" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>` : ""}
     ${o.patch ? `<ellipse cx="-6" cy="7" rx="15" ry="10" fill="#ffd0c8" stroke="${INK}" stroke-width="2" stroke-dasharray="4 3"/>` : ""}
     ${cape}${hood}
@@ -755,20 +761,29 @@ function sheep(x, y, s = 1, o = {}) {
       ${eyes}${mouth}${brows}${extra}
     </g>
     ${medal}
+    ${o.highStep ? `<path d="M20 18 C55 8 78 -24 64 -58" stroke="${INK}" stroke-width="6" fill="none" stroke-linecap="round"/><ellipse cx="60" cy="-64" rx="11" ry="6" fill="${CREAM}" stroke="${INK}" stroke-width="3"/>` : ""}
   </g>`;
 }
 
 function sheepHead(x, y, s = 1) {
+  const W = "#fff";
   return `<g transform="translate(${x} ${y}) scale(${s})">
-    <circle cx="-34" cy="-26" r="26" fill="#fff" stroke="${INK}" stroke-width="3"/>
-    <circle cx="6" cy="-48" r="26" fill="#fff" stroke="${INK}" stroke-width="3"/>
-    <circle cx="-50" cy="8" r="22" fill="#fff" stroke="${INK}" stroke-width="3"/>
-    <ellipse cx="-14" cy="-30" rx="12" ry="7" transform="rotate(-30 -14 -30)" fill="${CREAM}" stroke="${INK}" stroke-width="2.5"/>
-    <circle cx="8" cy="0" r="46" fill="${CREAM}" stroke="${INK}" stroke-width="3"/>
-    <circle cx="30" cy="-8" r="5" fill="${INK}"/>
-    <path d="M14 -26 q14 -16 30 -4" stroke="${INK}" stroke-width="3.5" fill="none" stroke-linecap="round"/>
-    <circle cx="26" cy="20" r="7" fill="#f7a8b8"/>
-    <circle cx="50" cy="12" r="6.5" fill="${INK}"/>
+    <circle cx="-6" cy="22" r="22" fill="${W}" stroke="${INK}" stroke-width="3"/>
+    <circle cx="22" cy="4" r="20" fill="${W}" stroke="${INK}" stroke-width="3"/>
+    <circle cx="48" cy="20" r="18" fill="${W}" stroke="${INK}" stroke-width="3"/>
+    <ellipse cx="6" cy="10" rx="11" ry="6" transform="rotate(-28 6 10)" fill="${CREAM}" stroke="${INK}" stroke-width="2.5"/>
+    <ellipse cx="54" cy="12" rx="11" ry="6" transform="rotate(28 54 12)" fill="${CREAM}" stroke="${INK}" stroke-width="2.5"/>
+    <circle cx="30" cy="34" r="34" fill="${CREAM}" stroke="${INK}" stroke-width="3"/>
+    <path d="M6 14 q12 -18 20 2" stroke="${INK}" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+    <path d="M34 14 q12 -18 20 2" stroke="${INK}" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+    <circle cx="16" cy="30" r="3.6" fill="${INK}"/>
+    <circle cx="46" cy="30" r="3.6" fill="${INK}"/>
+    <circle cx="8" cy="42" r="4.2" fill="#f7a8b8"/>
+    <circle cx="54" cy="42" r="4.2" fill="#f7a8b8"/>
+    <ellipse cx="31" cy="48" rx="8" ry="6" fill="${INK}"/>
+    <ellipse cx="86" cy="44" rx="13" ry="10" fill="${W}" stroke="${INK}" stroke-width="2.5"/>
+    <ellipse cx="118" cy="32" rx="17" ry="13" fill="${W}" stroke="${INK}" stroke-width="2.5"/>
+    <ellipse cx="154" cy="16" rx="21" ry="16" fill="${W}" stroke="${INK}" stroke-width="2.5"/>
   </g>`;
 }
 
@@ -902,13 +917,11 @@ function woolBall(x, y, s = 1) {
 
 function ruyi(x, y, s = 1, rot = 0) {
   return `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${s})">
-    <path d="M-6 52 q-30 -36 8 -106" stroke="${INK}" stroke-width="13" fill="none" stroke-linecap="round"/>
-    <path d="M-6 52 q-30 -36 8 -106" stroke="#c58a50" stroke-width="7" fill="none" stroke-linecap="round"/>
-    <circle cx="-16" cy="-66" r="13" fill="#e2a122" stroke="${INK}" stroke-width="3"/>
-    <circle cx="18" cy="-66" r="13" fill="#e2a122" stroke="${INK}" stroke-width="3"/>
-    <circle cx="2" cy="-80" r="14" fill="#e2a122" stroke="${INK}" stroke-width="3"/>
-    <circle cx="2" cy="-68" r="15" fill="#e2a122" stroke="${INK}" stroke-width="3"/>
-    <circle cx="2" cy="-70" r="4.5" fill="#fff2c4"/>
+    <path d="M0 48 L0 -78" stroke="${INK}" stroke-width="13" stroke-linecap="round"/>
+    <path d="M0 48 L0 -78" stroke="#e2a122" stroke-width="7" stroke-linecap="round"/>
+    <path d="M-7 44 q7 18 0 26 q-7 -8 0 -26" fill="#e15a45" stroke="${INK}" stroke-width="2"/>
+    <path d="M-46 -118 a24 22 0 0 1 18 -28 a28 24 0 0 1 40 -4 a24 22 0 0 1 30 10 a22 20 0 0 1 4 30 c-16 8 -36 6 -52 12 c-18 6 -30 2 -40 -20 z" fill="#e2a122" stroke="${INK}" stroke-width="3.5" stroke-linejoin="round"/>
+    <path d="M-18 -124 q14 10 26 -4 M8 -128 q12 12 8 2" stroke="#fff6d0" stroke-width="3" fill="none" stroke-linecap="round"/>
   </g>`;
 }
 
@@ -923,37 +936,39 @@ function podium(x, y) {
 
 function dragon(x, y, s = 1) {
   const G = "#3caf6d";
-  const body = "M-70 50 q-22 -40 18 -48 q40 -8 32 -40 q-6 -22 34 -20";
+  const body = "M-96 36 C-78 8 -46 18 -24 -8 S18 -46 46 -24";
   return `<g transform="translate(${x} ${y}) scale(${s})">
-    <path d="${body}" stroke="${INK}" stroke-width="22" fill="none" stroke-linecap="round"/>
-    <path d="${body}" stroke="${G}" stroke-width="14" fill="none" stroke-linecap="round"/>
-    <path d="${body}" stroke="#bfe49a" stroke-width="5" stroke-dasharray="6 11" fill="none" stroke-linecap="round"/>
-    <path d="M-46 6 l-6 14 M-24 -26 l-6 14" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>
-    <path d="M32 -77 l-8 -14 M48 -78 l8 -14" stroke="${INK}" stroke-width="7" stroke-linecap="round"/>
-    <path d="M32 -77 l-8 -14 M48 -78 l8 -14" stroke="#c58a50" stroke-width="3.5" stroke-linecap="round"/>
-    <path d="M24 -74 l-9 -6 M21 -62 l-11 0 M24 -50 l-9 6" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>
-    <circle cx="40" cy="-60" r="19" fill="${G}" stroke="${INK}" stroke-width="3"/>
-    <ellipse cx="58" cy="-56" rx="13" ry="9" fill="${G}" stroke="${INK}" stroke-width="3"/>
-    <circle cx="64" cy="-59" r="1.6" fill="${INK}"/>
-    <circle cx="42" cy="-66" r="3.2" fill="${INK}"/><circle cx="43" cy="-67" r="1" fill="#fff"/>
-    <path d="M70 -58 q14 -4 16 8 M70 -52 q12 6 10 18" stroke="${INK}" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <path d="${body}" stroke="${INK}" stroke-width="28" fill="none" stroke-linecap="round"/>
+    <path d="${body}" stroke="${G}" stroke-width="20" fill="none" stroke-linecap="round"/>
+    <path d="${body}" stroke="#e7f6c8" stroke-width="5" stroke-dasharray="3 12" fill="none" stroke-linecap="round"/>
+    <path d="M-62 22 l-10 16 M-50 24 l0 18 M-38 20 l10 14" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>
+    <path d="M-8 2 l-8 16 M4 0 l2 18 M16 4 l12 12" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>
+    <ellipse cx="64" cy="-34" rx="30" ry="22" fill="${G}" stroke="${INK}" stroke-width="3"/>
+    <ellipse cx="92" cy="-28" rx="18" ry="12" fill="${G}" stroke="${INK}" stroke-width="3"/>
+    <circle cx="102" cy="-30" r="2.2" fill="${INK}"/>
+    <path d="M86 -20 q8 6 16 0" stroke="${INK}" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+    <circle cx="74" cy="-40" r="6" fill="#fff" stroke="${INK}" stroke-width="2"/>
+    <circle cx="76" cy="-40" r="2.8" fill="${INK}"/>
+    <path d="M50 -50 q-6 -24 12 -26" stroke="#e2a122" stroke-width="6" fill="none" stroke-linecap="round"/>
+    <path d="M66 -54 q8 -22 20 -12" stroke="#e2a122" stroke-width="6" fill="none" stroke-linecap="round"/>
+    <path d="M46 -46 l-14 -10 M48 -36 l-16 0 M46 -26 l-12 8" stroke="#e15a45" stroke-width="4" stroke-linecap="round"/>
+    <path d="M98 -22 q18 -10 24 6 M98 -16 q18 8 14 18" stroke="${INK}" stroke-width="2.2" fill="none" stroke-linecap="round"/>
   </g>`;
 }
 
 function phoenix(x, y, s = 1) {
   return `<g transform="translate(${x} ${y}) scale(${s})">
-    <path d="M12 2 q60 -14 84 16" stroke="${INK}" stroke-width="9" fill="none" stroke-linecap="round"/>
-    <path d="M14 6 q44 0 54 34" stroke="${INK}" stroke-width="9" fill="none" stroke-linecap="round"/>
-    <path d="M18 10 q16 34 -2 60" stroke="${INK}" stroke-width="9" fill="none" stroke-linecap="round"/>
-    <path d="M12 2 q60 -14 84 16" stroke="#f6a23b" stroke-width="4.5" fill="none" stroke-linecap="round"/>
-    <path d="M14 6 q44 0 54 34" stroke="#e15a45" stroke-width="4.5" fill="none" stroke-linecap="round"/>
-    <path d="M18 10 q16 34 -2 60" stroke="#ffd84d" stroke-width="4.5" fill="none" stroke-linecap="round"/>
-    <path d="M-6 -8 q20 -44 46 -30 q-16 4 -22 22 q14 -6 24 0 q-20 4 -30 18 z" fill="#f6a23b" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>
-    <ellipse cx="0" cy="0" rx="26" ry="18" fill="#f0684f" stroke="${INK}" stroke-width="3"/>
-    <path d="M-28 -26 q2 -16 14 -18 M-22 -25 q10 -12 20 -10" stroke="#e15a45" stroke-width="3" fill="none" stroke-linecap="round"/>
-    <circle cx="-30" cy="-14" r="13" fill="#f0684f" stroke="${INK}" stroke-width="3"/>
-    <path d="M-42 -17 l-13 6 l13 6 z" fill="#e2a122" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>
-    <circle cx="-33" cy="-16" r="2.2" fill="${INK}"/>
+    <path d="M8 6 Q70 -28 108 -4" stroke="#e2a122" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <path d="M10 14 Q78 2 118 22" stroke="#e15a45" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <path d="M12 22 Q60 36 100 48" stroke="#f6a23b" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <path d="M-4 -2 Q24 -46 56 -22 Q28 -8 8 12 Z" fill="#f6a23b" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>
+    <ellipse cx="2" cy="10" rx="24" ry="16" fill="#f0684f" stroke="${INK}" stroke-width="3"/>
+    <path d="M-10 2 Q-16 -20 -8 -34" stroke="#f0684f" stroke-width="12" fill="none" stroke-linecap="round"/>
+    <circle cx="-12" cy="-40" r="13" fill="#f0684f" stroke="${INK}" stroke-width="3"/>
+    <path d="M-16 -52 Q-8 -68 -2 -50 M-8 -54 Q2 -70 6 -48" stroke="#e2a122" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+    <path d="M-24 -40 L-40 -36 L-24 -32 Z" fill="#e2a122" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>
+    <circle cx="-14" cy="-42" r="2.4" fill="${INK}"/>
+    <path d="M-2 24 l-6 12 M6 24 l8 12" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>
   </g>`;
 }
 
@@ -963,177 +978,184 @@ const CARDS = [
     hint: "画里有三个发光的圆盘。四个字，是新年常说的吉祥话，第二个字和「羊」同音。",
     story: "出自《易经》泰卦：天地相交、三阳生发，冬去春来。是新年最爱说的吉祥话，本字是「阳」不是「羊」。",
     fools: ["阳春白雪", "吉祥如意", "扬眉吐气"],
-    pic: () => scene(`${sun(228, 58, 26)}${sun(134, 44, 16)}${sun(58, 80, 11)}${cloud(22, 104, 0.62)}${cloud(262, 104, 0.42)}
-      ${sheep(118, 150, 1, { face: "happy", blush: true, flag: "#e15a45" })}${spark(180, 84, 0.8)}${spark(276, 128, 0.6)}`) },
+    pic: () => scene(`${sun(64, 72, 26)}${sun(160, 48, 26)}${sun(256, 72, 26)}
+      ${blossom(36, 168)}${blossom(92, 156, 0.9)}${blossom(150, 172)}${blossom(214, 158, 0.9)}${blossom(276, 170)}`) },
 
   { id: "yangchang", idiom: "羊肠小道", key: 0, fam: "羊", type: "成语", easy: true,
     hint: "小羊走的路又弯又窄，像它肚子里的一样东西。",
     story: "羊的肠子弯弯细细，所以用「羊肠」比喻又弯又窄的小路。",
     fools: ["歧路亡羊", "亡羊补牢", "羊入虎口"],
-    pic: () => scene(`${pine(278, 198, 1)}${pine(34, 146, 0.62)}
-      ${road("M-10 214 C60 190 40 150 110 140 S200 120 172 92 S112 64 150 34")}
-      <path d="M-10 214 C60 190 40 150 110 140 S200 120 172 92 S112 64 150 34" stroke="#d9b978" stroke-width="2.5" stroke-dasharray="6 9" fill="none"/>
-      ${sheep(100, 118, 0.72, { face: "happy" })}`) },
+    pic: () => scene(`<path d="M-10 230 L-10 70 Q50 130 78 88 Q108 160 128 230 Z" fill="#7dba6a" stroke="${INK}" stroke-width="3"/>
+      <path d="M330 230 L330 64 Q250 130 214 82 Q176 168 150 230 Z" fill="#6aaa58" stroke="${INK}" stroke-width="3"/>
+      <path d="M150 214 C118 188 156 166 118 142 S156 96 114 74 S150 36 122 12" stroke="${INK}" stroke-width="12" fill="none" stroke-linecap="round"/>
+      <path d="M150 214 C118 188 156 166 118 142 S156 96 114 74 S150 36 122 12" stroke="#efd9a7" stroke-width="5" fill="none" stroke-linecap="round"/>
+      ${sheep(124, 132, 0.36, { face: "worried" })}`, { ground: false }) },
 
   { id: "shencai", idiom: "神采飞扬", key: 3, fam: "扬", type: "成语",
     hint: "小羊今天精神特别好，连鸟儿都跟着飞起来。最后一个字是提手旁。",
     story: "神采＝精神风采，飞扬用提手旁的「扬」。形容人精神饱满、容光焕发。",
     fools: ["扬眉吐气", "趾高气扬", "洋洋得意"],
-    pic: () => scene(`${cloud(30, 30, 0.85)}${cloud(226, 26, 0.7)}${bird(160, 60)}${bird(204, 100)}
-      ${sheep(140, 150, 1.05, { face: "happy", blush: true, flag: "#1687a2" })}
-      ${spark(250, 84, 0.9)}${spark(104, 96, 0.75)}${spark(256, 134, 0.6)}
-      <path d="M84 190 h-30 M78 200 h-20" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`) },
+    pic: () => scene(`<g stroke="#f0b84a" stroke-width="5" stroke-linecap="round">
+        <line x1="198" y1="112" x2="198" y2="28"/><line x1="190" y1="116" x2="148" y2="40"/><line x1="206" y1="116" x2="250" y2="38"/>
+        <line x1="182" y1="122" x2="124" y2="72"/><line x1="214" y1="122" x2="270" y2="70"/>
+      </g>
+      ${bird(132, 36)}${bird(236, 46, 0.85)}
+      ${sheep(148, 168, 1.08, { face: "happy", blush: true, jump: true })}`) },
 
   { id: "yangmei", idiom: "扬眉吐气", key: 0, fam: "扬", type: "成语",
     hint: "看看小羊的眉毛，再看看它嘴里吐出来的东西。",
     story: "出自李白《与韩荆州书》。扬起眉头、吐出闷气，形容摆脱压抑后非常痛快。",
     fools: ["神采飞扬", "扬帆启航", "喜气洋洋"],
-    pic: () => scene(`${sun(264, 48, 18)}${spark(156, 44, 0.9)}${spark(58, 50, 0.7)}${sheepHead(100, 124, 1)}
-      ${cloud(172, 116, 0.3)}${cloud(214, 102, 0.42)}${cloud(250, 86, 0.5)}`) },
+    pic: () => scene(`${sheepHead(28, 48, 1.05)}`, { ground: false, sky1: "#fff7e8", sky2: "#fff7e8" }) },
 
   { id: "wangyang", idiom: "亡羊补牢", key: 1, fam: "羊", type: "成语", easy: true,
     hint: "羊圈破了个洞，羊跑了。主人现在最该做的事是什么？",
     story: "出自《战国策》：羊跑了才修羊圈，还不算晚。比喻出了问题及时补救。",
     fools: ["歧路亡羊", "顺手牵羊", "掩耳盗铃"],
-    pic: () => scene(`${fence(150, 172, 170, { broken: 0, tilt: -22 })}
-      <path d="M146 168 q-14 -4 -28 0" stroke="${INK}" stroke-width="2.5" stroke-dasharray="3 5" fill="none"/>
-      ${sheep(78, 150, 0.9, { flip: true, face: "happy" })}
-      ${person(232, 138, 0.95, { flip: true, robe: "#3d6f86", armD: "M12 11 q10 -4 16 -2", hand: [28, 9] })}
-      <path d="M205 147 L199 130" stroke="${INK}" stroke-width="7" stroke-linecap="round"/>
-      <path d="M205 147 L199 130" stroke="#8a5a2b" stroke-width="3.5" stroke-linecap="round"/>
-      <rect x="189" y="120" width="21" height="12" rx="2" fill="#9aa6b0" stroke="${INK}" stroke-width="2.5" transform="rotate(-25 199.5 126)"/>`) },
+    pic: () => scene(`${fence(24, 176, 102)}${fence(196, 176, 102)}
+      <path d="M138 184 l36 -26" stroke="#c58a50" stroke-width="10" stroke-linecap="round"/>
+      <path d="M138 184 l36 -26" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>
+      ${sheep(78, 118, 0.72, { flip: true, face: "happy", run: true })}
+      ${person(248, 132, 0.82, { robe: "#3d6f86", armD: "M6 6 Q14 -8 8 -16", hand: [8, -18] })}
+      <g transform="translate(228 92) rotate(-50)">
+        <rect x="-4" y="0" width="8" height="34" rx="2" fill="#8a5a2b" stroke="${INK}" stroke-width="2"/>
+        <rect x="-16" y="-10" width="32" height="14" rx="3" fill="#9aa6b0" stroke="${INK}" stroke-width="2.5"/>
+      </g>`) },
 
   { id: "qilu", idiom: "歧路亡羊", key: 3, fam: "羊", type: "成语",
     hint: "大路分成了好几条岔路，羊走丢了。",
     story: "出自《列子》：岔路太多，追羊的人不知该走哪条，羊就丢了。比喻情况复杂容易迷失方向。",
     fools: ["亡羊补牢", "羊肠小道", "迷途知返"],
-    pic: () => scene(`${road("M160 222 C150 176 92 166 62 124 S34 72 34 40")}${road("M160 222 C160 170 172 120 166 36")}${road("M160 222 C176 176 232 166 256 124 S290 72 290 40")}
-      ${signpost(118, 172)}${person(84, 176, 0.85, { robe: "#b4793f" })}${sheep(272, 84, 0.4, { flip: true })}
-      <text x="278" y="58" font-size="24" font-weight="900" fill="#b73828">?</text><text x="124" y="138" font-size="26" font-weight="900" fill="#b73828">?</text>`,
-      { g1: "#d7edbb", g2: "#c5e3a3" }) },
+    pic: () => scene(`<rect width="320" height="220" fill="#b7e38a"/>
+      ${["M160 196 L36 28", "M160 196 L160 16", "M160 196 L286 28"].map((d) => `<path d="${d}" stroke="#efd3a0" stroke-width="26" fill="none" stroke-linecap="round"/><path d="${d}" stroke="#fff" stroke-width="3" stroke-dasharray="8 10" fill="none" stroke-linecap="round"/>`).join("")}
+      ${person(108, 178, 0.58, { robe: "#b4793f", armD: "M2 2 Q-2 -16 -6 -24", hand: [-6, -26] })}
+      ${sheep(270, 52, 0.42, { face: "happy", run: true })}`, { ground: false }) },
 
   { id: "shunshou", idiom: "顺手牵羊", key: 3, fam: "羊", type: "成语", easy: true,
     hint: "这个人路过羊圈，顺手做了一件不该做的事。",
     story: "趁便把别人的羊牵走。比喻顺手拿走不属于自己的东西——这可是不好的行为。",
     fools: ["亡羊补牢", "羊入虎口", "浑水摸鱼"],
-    pic: () => scene(`${fence(-30, 150, 136)}
-      <path d="M147 157 Q172 176 202 184" stroke="#b4793f" stroke-width="2.5" fill="none"/>
-      ${sheep(118, 160, 0.85, { face: "o" })}
-      ${person(222, 150, 0.95, { robe: "#b4793f", armD: "M12 11 q12 8 12 20", hand: [24, 31],
-        prop: `<path d="M16 34 h16 l-3 14 h-10 z" fill="#d9a066" stroke="${INK}" stroke-width="2"/><path d="M18 34 q6 -10 12 0" stroke="${INK}" stroke-width="2" fill="none"/>` })}
-      <text x="104" y="116" font-size="24" font-weight="900" fill="#b73828">?</text>`) },
+    pic: () => scene(`${fence(-40, 172, 130)}
+      ${sheep(62, 162, 0.72, { face: "scared" })}
+      <path d="M96 154 Q160 118 214 142" stroke="#b4793f" stroke-width="4" fill="none" stroke-linecap="round"/>
+      ${person(250, 150, 0.9, { robe: "#b4793f", armD: "M-6 8 Q-40 -6 -70 -4", hand: [-72, -4],
+        prop: `<path d="M16 30 h16 l-3 14 h-10 z" fill="#d9a066" stroke="${INK}" stroke-width="2"/>` })}
+      <path d="M48 176 l-14 8 M58 184 l-12 6" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`) },
 
   { id: "suwu", idiom: "苏武牧羊", key: 3, fam: "羊", type: "成语",
     hint: "大雪天，一位古人拿着使节在放羊，一放就是十九年。",
     story: "出自《汉书》：苏武出使被扣十九年，在北海边牧羊，手持汉节始终不降。赞美坚守气节。",
     fools: ["亡羊补牢", "对牛弹琴", "守株待兔"],
-    pic: () => scene(`${pine(278, 198, 1, true)}${person(150, 146, 1, { robe: "#4a6b8a", sash: "#e2a122", hat: true, armD: "M12 11 q10 6 12 16", hand: [24, 28],
-        prop: `<path d="M26 -82 V44" stroke="${INK}" stroke-width="5.5" stroke-linecap="round"/><path d="M26 -82 V44" stroke="#8a5a2b" stroke-width="2.5" stroke-linecap="round"/><path d="M15 -78 h22" stroke="${INK}" stroke-width="3" stroke-linecap="round"/><ellipse cx="16" cy="-66" rx="3.5" ry="10" fill="#8a5a2b" stroke="${INK}" stroke-width="1.5"/><ellipse cx="26" cy="-62" rx="3.5" ry="10" fill="#8a5a2b" stroke="${INK}" stroke-width="1.5"/><ellipse cx="36" cy="-66" rx="3.5" ry="10" fill="#8a5a2b" stroke="${INK}" stroke-width="1.5"/>` })}
-      ${sheep(98, 176, 0.68, { face: "happy" })}${sheep(214, 180, 0.6, { flip: true })}
-      ${snow(30, 40)}${snow(80, 22)}${snow(140, 34)}${snow(210, 26)}${snow(260, 44)}${snow(300, 20)}${snow(56, 96)}${snow(240, 100)}${snow(296, 150)}${snow(20, 150)}`,
+    pic: () => scene(`${pine(286, 200, 0.9, true)}
+      ${person(168, 148, 1, { robe: "#4a6b8a", sash: "#e2a122", hat: true, armD: "M10 8 q8 4 10 14", hand: [20, 24],
+        prop: `<path d="M22 -112 V42" stroke="${INK}" stroke-width="6" stroke-linecap="round"/><path d="M22 -112 V42" stroke="#c58a50" stroke-width="3" stroke-linecap="round"/><path d="M2 -104 h40" stroke="${INK}" stroke-width="4" stroke-linecap="round"/><ellipse cx="6" cy="-78" rx="8" ry="20" fill="#8a5a2b" stroke="${INK}" stroke-width="2"/><ellipse cx="22" cy="-68" rx="8" ry="26" fill="#a56b32" stroke="${INK}" stroke-width="2"/><ellipse cx="38" cy="-78" rx="8" ry="20" fill="#8a5a2b" stroke="${INK}" stroke-width="2"/>` })}
+      ${sheep(78, 176, 0.62, { face: "happy" })}${sheep(236, 180, 0.55, { flip: true })}
+      ${snow(24, 36)}${snow(70, 18)}${snow(120, 40)}${snow(200, 22)}${snow(250, 48)}${snow(300, 16)}${snow(40, 100)}${snow(280, 120)}`,
       { sky1: "#e3f1fb", sky2: "#ffffff", g1: "#ffffff", g2: "#e8f2fb" }) },
 
   { id: "yangzhi", idiom: "羊质虎皮", key: 0, fam: "羊", type: "成语",
     hint: "披着老虎皮的，其实是一只发抖的小……",
     story: "出自扬雄《法言》：羊披上虎皮，见草就高兴、见豺狼就发抖。比喻外表强大、内心虚弱。",
     fools: ["狐假虎威", "羊入虎口", "虎背熊腰"],
-    pic: () => scene(`${cloud(40, 34, 0.8)}${spark(240, 90, 0.8)}${sheep(150, 154, 1.1, { face: "worried", hood: true, cape: true, tremble: true })}
-      <text x="236" y="120" font-size="26" font-weight="900" fill="#b73828">!</text>`) },
+    pic: () => scene(`${sheep(160, 150, 1.25, { face: "worried", pelt: true, tremble: true })}`) },
 
   { id: "yangru", idiom: "羊入虎口", key: 0, fam: "羊", type: "成语",
     hint: "小羊走到了哪里？旁边张着大嘴的是谁？",
     story: "羊进了老虎嘴里很难生还。比喻落入险境、有去无回，提醒我们远离明显的危险。",
     fools: ["虎入羊群", "羊质虎皮", "调虎离山"],
-    pic: () => scene(`${tigerFace(160, 104, 1.1)}${sheep(160, 129, 0.5, { face: "scared" })}`) },
+    pic: () => scene(`${tigerFace(160, 108, 1.15)}${sheep(160, 148, 0.62, { face: "scared" })}`, { ground: false, sky1: "#fff4e4", sky2: "#ffe7c4" }) },
 
   { id: "huru", idiom: "虎入羊群", key: 2, fam: "羊", type: "成语",
     hint: "谁来了？羊群吓得到处跑。",
     story: "老虎冲进羊群，来回横行，羊群无法抵挡。比喻强者冲进弱者中间，对方难以抵抗。",
     fools: ["羊入虎口", "如鱼得水", "狼吞虎咽"],
-    pic: () => scene(`${sheep(46, 162, 0.7, { flip: true, face: "scared", run: true })}${sheep(272, 160, 0.7, { face: "scared", run: true })}
-      ${sheep(104, 102, 0.52, { flip: true, face: "scared", run: true })}${sheep(242, 104, 0.52, { face: "scared", run: true })}
-      ${tiger(160, 160, 0.95, { flip: true })}
-      <path d="M206 176 h26 M208 186 h18" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>
-      <text x="14" y="112" font-size="20" font-weight="900" fill="#b73828">!!</text><text x="290" y="118" font-size="20" font-weight="900" fill="#b73828">!!</text>`) },
+    pic: () => scene(`${sheep(36, 168, 0.62, { flip: true, face: "scared", run: true })}${sheep(286, 166, 0.62, { face: "scared", run: true })}
+      ${sheep(78, 108, 0.5, { flip: true, face: "scared", run: true })}${sheep(250, 104, 0.5, { face: "scared", run: true })}
+      ${tiger(156, 156, 1.05)}`) },
 
   { id: "shiyang", idiom: "十羊九牧", key: 1, fam: "羊", type: "成语",
     hint: "数一数：羊多，还是放羊的人多？",
     story: "出自《隋书》：十只羊配九个牧人。比喻管的人太多、真正干活的人太少。",
     fools: ["九牛一毛", "三人成虎", "七上八下"],
-    pic: () => scene(`${person(36, 138, 0.85, { robe: "#3d6f86", crook: true })}${person(92, 112, 0.7, { robe: "#b4793f", crook: true })}
-      ${person(164, 108, 0.7, { robe: "#1f8a4c", crook: true })}${person(232, 112, 0.7, { robe: "#8a5a10", crook: true, flip: true })}
-      ${person(288, 138, 0.85, { robe: "#7a4e8c", crook: true, flip: true })}
-      ${sheep(124, 164, 0.8, { face: "o" })}${sheep(208, 172, 0.74, { face: "o", flip: true })}
-      ${person(170, 168, 0.6, { robe: "#b73828", crook: true })}`) },
+    pic: () => scene(`${["#3d6f86", "#b4793f", "#1f8a4c", "#8a5a10", "#7a4e8c", "#b73828", "#1687a2", "#c47a2c", "#4a6b8a"].map((robe, i) => person(20 + i * 33, 86, 0.34, { robe, crook: true })).join("")}
+      ${Array.from({ length: 10 }, (_, i) => sheep(14 + i * 30, 178, 0.26, { face: "o" })).join("")}`, { ground: false, sky1: "#fff7e8", sky2: "#fff7e8" }) },
 
   { id: "yangmao", idiom: "羊毛出在羊身上", key: 0, fam: "羊", type: "俗语",
     hint: "剪下来的毛，是从谁身上长出来的？",
     story: "俗语：羊毛当然长在羊身上。比喻表面上的好处，归根到底还是自己出的钱。",
     fools: ["不管三七二十一", "打破砂锅问到底", "身在福中不知福"],
-    pic: () => scene(`${sheep(176, 150, 1.05, { face: "happy", patch: true, blush: true })}${scissors(130, 132, 1.1, 30)}
-      ${cloud(96, 150, 0.3)}${cloud(120, 176, 0.26)}${woolBall(268, 186, 1)}
-      <path d="M254 186 Q230 200 214 184" stroke="#c9b8a6" stroke-width="2.5" fill="none"/>`) },
+    pic: () => scene(`${sheep(168, 152, 1.05, { face: "o", patch: true })}
+      ${scissors(78, 108, 1.35, -15)}
+      <path d="M176 156 C210 148 236 166 262 174" stroke="#fff" stroke-width="8" fill="none" stroke-linecap="round"/>
+      <path d="M176 156 C210 148 236 166 262 174" stroke="#c9b8a6" stroke-width="2.5" fill="none"/>
+      ${woolBall(286, 176, 1.2)}`) },
 
   { id: "jixiang", idiom: "吉祥如意", key: 1, fam: "祥", type: "成语", easy: true,
     hint: "小羊和哪个字同音？它送来了一句祝福。",
     story: "古人常把「吉祥」写成「吉羊」，羊和祥同音，羊是送吉祥的小使者。祝一切顺心。",
     fools: ["万事大吉", "龙凤呈祥", "三阳开泰"],
-    pic: () => scene(`${sun(50, 52, 18)}${xiangyun(226, 40, 0.8)}${xiangyun(96, 84, 0.6)}
-      ${ruyi(232, 162, 1.1, 12)}${sheep(104, 152, 1, { face: "happy", blush: true, flag: "#e15a45" })}`) },
+    pic: () => scene(`${xiangyun(8, 18, 0.7)}
+      ${sheep(70, 162, 0.9, { face: "happy", blush: true })}
+      ${ruyi(214, 176, 1, -18)}`) },
 
   { id: "xiqi", idiom: "喜气洋洋", key: 2, fam: "洋", type: "成语", easy: true,
     hint: "过年啦！红红的灯笼挂起来，到处都是喜庆的样子。",
     story: "「洋洋」是盛大、满满的样子。形容喜庆热闹、笑容满面。是三点水的「洋」，不是小羊。",
     fools: ["洋洋得意", "欢天喜地", "喜上眉梢"],
-    pic: () => scene(`${lantern(64, 62)}${lantern(160, 52, 0.85)}${lantern(256, 62)}
-      <rect x="96" y="92" width="8" height="12" fill="#1687a2" transform="rotate(24 100 98)"/><rect x="212" y="86" width="8" height="12" fill="#1687a2" transform="rotate(-18 216 92)"/>
-      <rect x="126" y="76" width="8" height="12" fill="#1f8a4c" transform="rotate(40 130 82)"/><rect x="186" y="104" width="8" height="12" fill="#1f8a4c" transform="rotate(-30 190 110)"/>
-      <circle cx="112" cy="116" r="4" fill="#e2a122"/><circle cx="206" cy="70" r="4" fill="#e2a122"/><circle cx="148" cy="96" r="3.5" fill="#e94f3d"/><circle cx="176" cy="80" r="3.5" fill="#e94f3d"/>
-      ${sheep(150, 150, 1.05, { face: "happy", blush: true, flag: "#e15a45", jump: true })}`,
-      { g1: "#fbd9d0", g2: "#f6c4b8" }) },
+    pic: () => scene(`${lantern(48, 70)}${lantern(118, 52, 0.85)}${lantern(196, 48, 0.9)}${lantern(270, 70)}
+      <g stroke="#e15a45" stroke-width="3.5" stroke-linecap="round">
+        <path d="M78 118 l-16 -18 M78 118 l16 -18 M78 118 v-22 M62 108 l-10 -8 M94 108 l10 -8"/>
+        <path d="M248 112 l-16 -18 M248 112 l16 -18 M248 112 v-22 M232 102 l-10 -8 M264 102 l10 -8"/>
+      </g>
+      <rect x="64" y="96" width="7" height="14" rx="1" fill="#e15a45" transform="rotate(20 67 103)"/>
+      <rect x="236" y="88" width="7" height="14" rx="1" fill="#e15a45" transform="rotate(-24 239 95)"/>
+      ${sheep(156, 156, 1, { face: "happy", blush: true, jump: true })}`,
+      { sky1: "#ffe1dc", sky2: "#fff4ea", g1: "#f7c2b6", g2: "#f3ae9f" }) },
 
   { id: "yangyang", idiom: "洋洋得意", key: 0, fam: "洋", type: "成语",
     hint: "站在第一名的领奖台上，别提多得意了。",
     story: "出自《史记》：晏子的车夫觉得自己给宰相赶车很了不起，「意气洋洋」。形容非常得意的样子。",
     fools: ["喜气洋洋", "趾高气扬", "得意忘形"],
-    pic: () => scene(`${cloud(36, 30, 0.75)}${spark(88, 96, 1)}${spark(238, 84, 1.1)}${spark(206, 126, 0.6)}
-      ${podium(160, 198)}${sheep(160, 100, 0.9, { face: "proud", tilt: -16, blush: true, medal: true })}`) },
+    pic: () => scene(`${podium(160, 206)}${sheep(160, 92, 0.95, { face: "proud", tilt: -18, blush: true, medal: true })}`) },
 
   { id: "yangfan", idiom: "扬帆启航", key: 0, fam: "扬", type: "祝福语", easy: true,
     hint: "小羊当上了船长，把帆升起来，出发！",
     story: "祝福语：扬帆＝升起船帆。「羊帆启航」借羊的谐音，祝新年出发就顺风。",
     fools: ["一帆风顺", "乘风破浪", "扬眉吐气"],
-    pic: () => scene(`${sun(268, 46, 18)}${cloud(26, 34, 0.8)}${bird(96, 70, 0.9)}${bird(132, 52, 0.7)}
-      ${boat(160, 172, 1)}${sheep(146, 153, 0.5, { face: "happy", flag: "#e15a45" })}`, { sea: true, ground: false }) },
+    pic: () => scene(`${sun(274, 40, 18)}${cloud(16, 28, 0.75)}${bird(70, 58)}${bird(108, 40, 0.75)}
+      <path d="M40 150 l18 -8 M28 162 l22 -6" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+      ${boat(176, 168, 1.15)}${sheep(158, 146, 0.48, { face: "happy" })}`, { sea: true, ground: false, gy: 150 }) },
 
   { id: "yangchun", idiom: "阳春白雪", key: 0, fam: "阳", type: "成语",
     hint: "左边是温暖的春天，右边是白白的雪。这也是两首古老歌曲的名字。",
     story: "出自宋玉：《阳春》《白雪》是楚国的高雅歌曲，能跟着唱的人很少。比喻高深的文学艺术。",
     fools: ["下里巴人", "白雪皑皑", "鸟语花香"],
-    pic: () => scene(`${sun(66, 54, 20)}
-      <text x="150" y="64" font-size="32" font-weight="900" fill="#1687a2">♪</text><text x="178" y="46" font-size="26" font-weight="900" fill="#1687a2">♫</text>
-      <path d="M170 152 Q250 132 330 142 L330 230 L170 230 Z" fill="#fff" stroke="${INK}" stroke-width="2.5"/>
-      <path d="M-10 152 Q50 120 96 96 M40 128 l22 -14 M62 114 l-4 -22" stroke="#8a5a2b" stroke-width="5" fill="none" stroke-linecap="round"/>
-      ${blossom(96, 92)}${blossom(60, 88, 0.9)}${blossom(38, 110, 0.9)}${blossom(84, 108, 0.85)}${blossom(16, 138, 0.9)}${blossom(112, 100, 0.8)}${blossom(70, 130, 0.8)}
-      ${pine(262, 190, 0.95, true)}
-      ${snow(200, 92)}${snow(240, 70)}${snow(286, 96)}${snow(306, 60)}${snow(212, 130)}${snow(300, 140)}`) },
+    pic: () => scene(`<rect x="0" y="0" width="160" height="220" fill="#e5f6c4"/>
+      <rect x="160" y="0" width="160" height="220" fill="#e7f3fb"/>
+      <line x1="160" y1="8" x2="160" y2="212" stroke="${INK}" stroke-width="3" stroke-dasharray="7 7"/>
+      ${sun(48, 52, 22)}
+      <path d="M18 150 Q48 118 78 96 M36 132 l16 -12 M54 116 l-2 -16" stroke="#8a5a2b" stroke-width="5" fill="none" stroke-linecap="round"/>
+      ${blossom(78, 92)}${blossom(48, 86)}${blossom(24, 112, 0.9)}${blossom(66, 114, 0.85)}${blossom(100, 108, 0.8)}
+      ${pine(250, 196, 0.95, true)}
+      ${snow(186, 40)}${snow(220, 24)}${snow(258, 48)}${snow(292, 28)}${snow(200, 90)}${snow(286, 100)}${snow(236, 130)}
+      <text x="132" y="46" font-size="28" font-weight="900" fill="#1687a2">♪</text>
+      <text x="176" y="34" font-size="24" font-weight="900" fill="#1687a2">♫</text>`, { ground: false }) },
 
   { id: "zhigao", idiom: "趾高气扬", key: 3, fam: "扬", type: "成语",
     hint: "走路把脚抬得老高，鼻子朝天，太骄傲啦。",
     story: "出自《左传》：楚国将军走路脚抬得老高、心气不固，后来果然打了败仗。形容骄傲自满、得意忘形。",
     fools: ["神采飞扬", "得意忘形", "昂首挺胸"],
-    pic: () => scene(`${cloud(36, 34, 0.75)}${spark(232, 86, 1)}${spark(262, 130, 0.7)}${spark(96, 96, 0.7)}
-      ${sheep(150, 150, 1.15, { face: "proud", tilt: -22, blush: true, lift: true, flag: "#e2a122" })}
-      <path d="M84 186 h-30 M90 196 h-22" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`) },
+    pic: () => scene(`${sheep(150, 152, 1.15, { face: "proud", tilt: -14, highStep: true })}
+      <path d="M70 190 h-28 M78 202 h-18" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`) },
 
   { id: "longfeng", idiom: "龙凤呈祥", key: 3, fam: "祥", type: "成语",
     hint: "两种神兽凑在一起，是喜庆的好兆头。",
     story: "龙和凤都是吉祥的神兽，它们一起出现，是喜庆吉祥的好兆头。",
     fools: ["吉祥如意", "龙飞凤舞", "画龙点睛"],
-    pic: () => scene(`${cloud(28, 30, 0.7)}${cloud(232, 22, 0.7)}${xiangyun(110, 150, 0.7)}
-      ${dragon(92, 150, 1)}${phoenix(222, 112, 1)}
-      <circle cx="164" cy="58" r="10" fill="#ffd84d" stroke="${INK}" stroke-width="3"/>${spark(188, 36, 0.8)}${spark(140, 30, 0.6)}`,
-      { ground: false }) }
+    pic: () => scene(`${xiangyun(108, 150, 0.65)}
+      ${dragon(118, 150, 0.92)}${phoenix(214, 118, 0.95)}
+      <circle cx="168" cy="46" r="11" fill="#ffd84d" stroke="${INK}" stroke-width="3"/>`,
+      { ground: false, sky1: "#fff4ea", sky2: "#ffe8c8" }) }
 ];
 
 // ===== 游戏状态 =====
