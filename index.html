@@ -153,17 +153,26 @@
     gap: 8px;
     padding: 14px 18px;
   }
-  .face.front { justify-content: flex-start; }
+  .face.front { justify-content: flex-start; transform: rotateY(0deg); }
   .face .pic {
     flex: none;
     width: 100%;
     aspect-ratio: 320 / 220;
     border-radius: 12px;
     overflow: hidden;
-    background: #fff;
+    background-color: #fffaf3;
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: contain;
     border: 2px solid var(--line);
   }
-  .face .pic svg, .face .pic img { width: 100%; height: 100%; object-fit: contain; display: block; background: #fffaf3; }
+  .face .pic svg, .face .pic img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+    transform: translateZ(0);
+  }
   .pic-cap { text-align: center; font-size: 12px; color: var(--muted); padding-top: 6px; letter-spacing: 1px; }
   .cover {
     position: absolute;
@@ -1509,7 +1518,10 @@ function drawCard() {
   $("drawBtn").disabled = true;
   setTimeout(() => {
     state.current = CARDS[state.deck[state.idx]];
-    $("pic").innerHTML = '<img src="img/' + state.current.id + '.jpg" alt="">';
+    const url = "img/" + state.current.id + ".jpg";
+    const pic = $("pic");
+    pic.style.backgroundImage = "url('" + url + "')";
+    pic.innerHTML = '<img src="' + url + '" alt="">';
     const card = $("card");
     card.classList.remove("open", "flipped", "pop");
     void card.offsetWidth;
@@ -1518,10 +1530,13 @@ function drawCard() {
     $("cardWrap").hidden = false;
     $("drawBtn").disabled = false;
     state.phase = "drawn";
-    setSay("抽到一张图画卡！点卡片翻开。");
+    setSay("抽到一张图画卡！");
     if (state.mode === "pick") state.opts = shuffle([state.current.idiom, ...state.current.fools]);
     renderPanel();
     renderTally();
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (state.phase === "drawn") openCard();
+    }));
   }, 480);
 }
 
